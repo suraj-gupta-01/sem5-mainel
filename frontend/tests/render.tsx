@@ -1,0 +1,14 @@
+import { QueryClient } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { MemoryRouter } from "react-router-dom";
+import { Providers } from "@/Providers";
+
+export function renderApp(ui: ReactElement, { route = "/" }: { route?: string } = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Providers client={client}>{ui}</Providers>
+    </MemoryRouter>,
+  );
+}

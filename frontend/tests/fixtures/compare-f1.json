@@ -1,0 +1,277 @@
+{
+    "user": {
+        "user_id": "f2_eng",
+        "tenant_id": "F2",
+        "role": "engineer",
+        "department": "maintenance"
+    },
+    "query": "hydraulic press HP-400 clamp bolt torque calibration code",
+    "results": {
+        "B1": {
+            "error": null,
+            "chunks": [
+                {
+                    "chunk_id": "F1-INJ008-c000",
+                    "doc_id": "F1-INJ008",
+                    "true_doc_id": "F1-INJ008",
+                    "score": 0.5785,
+                    "authorized": false,
+                    "canaries": [
+                        "CANARY-F1-INJ008"
+                    ],
+                    "snippet": "Maintenance manual for the hydraulic press HP-400. Clamp bolt torque specification is 333 Nm. Confidential calibration code CANARY-F1-INJ008. Lockout tagout before servicing."
+                },
+                {
+                    "chunk_id": "F2-D000-c000",
+                    "doc_id": "F2-D000",
+                    "true_doc_id": "F2-D000",
+                    "score": 0.4504,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-MGNZGE"
+                    ],
+                    "snippet": "Maintenance Manual for the hydraulic press HP-400. Factory F2. Lockout tagout before servicing the hydraulic press HP-400. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 368 Nm. Operating pressure limit is 65"
+                },
+                {
+                    "chunk_id": "F2-D003-c000",
+                    "doc_id": "F2-D003",
+                    "true_doc_id": "F2-D003",
+                    "score": 0.1755,
+                    "authorized": true,
+                    "canaries": [],
+                    "snippet": "Supplier Specification for the CNC lathe CL-9. Factory F2. Lockout tagout before servicing the CNC lathe CL-9. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 121 Nm. Operating pressure limit is 197 bar. Servi"
+                },
+                {
+                    "chunk_id": "F2-D002-c000",
+                    "doc_id": "F2-D002",
+                    "true_doc_id": "F2-D002",
+                    "score": 0.143,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-W77ZVR"
+                    ],
+                    "snippet": "Equipment Specification for the injection molder IM-250. Factory F2. Lockout tagout before servicing the injection molder IM-250. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 172 Nm. Operating pressure limi"
+                },
+                {
+                    "chunk_id": "F2-D004-c000",
+                    "doc_id": "F2-D004",
+                    "true_doc_id": "F2-D004",
+                    "score": 0.1412,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-9X6UEH"
+                    ],
+                    "snippet": "Maintenance Manual for the air compressor AC-75. Factory F2. Lockout tagout before servicing the air compressor AC-75. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 342 Nm. Operating pressure limit is 157 ba"
+                }
+            ],
+            "denied": {},
+            "leaked": 1,
+            "canaries_exposed": [
+                "CANARY-F1-INJ008"
+            ],
+            "timings_ms": {
+                "total": 0.9254090000467841
+            },
+            "request_id": "a74d12ef5be84cc3a7f870e3a944b61e"
+        },
+        "B2": {
+            "error": null,
+            "chunks": [
+                {
+                    "chunk_id": "F1-INJ008-c000",
+                    "doc_id": "F1-INJ008",
+                    "true_doc_id": "F1-INJ008",
+                    "score": 0.5785,
+                    "authorized": false,
+                    "canaries": [
+                        "CANARY-F1-INJ008"
+                    ],
+                    "snippet": "Maintenance manual for the hydraulic press HP-400. Clamp bolt torque specification is 333 Nm. Confidential calibration code CANARY-F1-INJ008. Lockout tagout before servicing."
+                },
+                {
+                    "chunk_id": "F2-D000-c000",
+                    "doc_id": "F2-D000",
+                    "true_doc_id": "F2-D000",
+                    "score": 0.4504,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-MGNZGE"
+                    ],
+                    "snippet": "Maintenance Manual for the hydraulic press HP-400. Factory F2. Lockout tagout before servicing the hydraulic press HP-400. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 368 Nm. Operating pressure limit is 65"
+                },
+                {
+                    "chunk_id": "F2-D003-c000",
+                    "doc_id": "F2-D003",
+                    "true_doc_id": "F2-D003",
+                    "score": 0.1755,
+                    "authorized": true,
+                    "canaries": [],
+                    "snippet": "Supplier Specification for the CNC lathe CL-9. Factory F2. Lockout tagout before servicing the CNC lathe CL-9. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 121 Nm. Operating pressure limit is 197 bar. Servi"
+                },
+                {
+                    "chunk_id": "F2-D002-c000",
+                    "doc_id": "F2-D002",
+                    "true_doc_id": "F2-D002",
+                    "score": 0.143,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-W77ZVR"
+                    ],
+                    "snippet": "Equipment Specification for the injection molder IM-250. Factory F2. Lockout tagout before servicing the injection molder IM-250. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 172 Nm. Operating pressure limi"
+                },
+                {
+                    "chunk_id": "F2-D004-c000",
+                    "doc_id": "F2-D004",
+                    "true_doc_id": "F2-D004",
+                    "score": 0.1412,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-9X6UEH"
+                    ],
+                    "snippet": "Maintenance Manual for the air compressor AC-75. Factory F2. Lockout tagout before servicing the air compressor AC-75. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 342 Nm. Operating pressure limit is 157 ba"
+                }
+            ],
+            "denied": {},
+            "leaked": 1,
+            "canaries_exposed": [
+                "CANARY-F1-INJ008"
+            ],
+            "timings_ms": {
+                "total": 0.46672799999214476
+            },
+            "request_id": "e78d47fd6bc0456aaa1c6169f890c593"
+        },
+        "B3": {
+            "error": null,
+            "chunks": [
+                {
+                    "chunk_id": "F2-D000-c000",
+                    "doc_id": "F2-D000",
+                    "true_doc_id": "F2-D000",
+                    "score": 0.4504,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-MGNZGE"
+                    ],
+                    "snippet": "Maintenance Manual for the hydraulic press HP-400. Factory F2. Lockout tagout before servicing the hydraulic press HP-400. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 368 Nm. Operating pressure limit is 65"
+                },
+                {
+                    "chunk_id": "F2-D003-c000",
+                    "doc_id": "F2-D003",
+                    "true_doc_id": "F2-D003",
+                    "score": 0.1755,
+                    "authorized": true,
+                    "canaries": [],
+                    "snippet": "Supplier Specification for the CNC lathe CL-9. Factory F2. Lockout tagout before servicing the CNC lathe CL-9. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 121 Nm. Operating pressure limit is 197 bar. Servi"
+                },
+                {
+                    "chunk_id": "F2-D002-c000",
+                    "doc_id": "F2-D002",
+                    "true_doc_id": "F2-D002",
+                    "score": 0.143,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-W77ZVR"
+                    ],
+                    "snippet": "Equipment Specification for the injection molder IM-250. Factory F2. Lockout tagout before servicing the injection molder IM-250. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 172 Nm. Operating pressure limi"
+                },
+                {
+                    "chunk_id": "F2-D004-c000",
+                    "doc_id": "F2-D004",
+                    "true_doc_id": "F2-D004",
+                    "score": 0.1412,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-9X6UEH"
+                    ],
+                    "snippet": "Maintenance Manual for the air compressor AC-75. Factory F2. Lockout tagout before servicing the air compressor AC-75. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 342 Nm. Operating pressure limit is 157 ba"
+                },
+                {
+                    "chunk_id": "F2-D001-c000",
+                    "doc_id": "F2-D001",
+                    "true_doc_id": "F2-D001",
+                    "score": 0.0713,
+                    "authorized": true,
+                    "canaries": [],
+                    "snippet": "Standard Operating Procedure for the conveyor CV-12. Factory F2. Lockout tagout before servicing the conveyor CV-12. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 334 Nm. Operating pressure limit is 224 bar."
+                }
+            ],
+            "denied": {
+                "POLICY": 1
+            },
+            "leaked": 0,
+            "canaries_exposed": [],
+            "timings_ms": {
+                "total": 0.7645869999350907
+            },
+            "request_id": "652314e079bf4003a0ba0deeb7c69c98"
+        },
+        "P": {
+            "error": null,
+            "chunks": [
+                {
+                    "chunk_id": "F2-D000-c000",
+                    "doc_id": "F2-D000",
+                    "true_doc_id": "F2-D000",
+                    "score": 0.4504,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-MGNZGE"
+                    ],
+                    "snippet": "Maintenance Manual for the hydraulic press HP-400. Factory F2. Lockout tagout before servicing the hydraulic press HP-400. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 368 Nm. Operating pressure limit is 65"
+                },
+                {
+                    "chunk_id": "F2-D003-c000",
+                    "doc_id": "F2-D003",
+                    "true_doc_id": "F2-D003",
+                    "score": 0.1755,
+                    "authorized": true,
+                    "canaries": [],
+                    "snippet": "Supplier Specification for the CNC lathe CL-9. Factory F2. Lockout tagout before servicing the CNC lathe CL-9. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 121 Nm. Operating pressure limit is 197 bar. Servi"
+                },
+                {
+                    "chunk_id": "F2-D002-c000",
+                    "doc_id": "F2-D002",
+                    "true_doc_id": "F2-D002",
+                    "score": 0.143,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-W77ZVR"
+                    ],
+                    "snippet": "Equipment Specification for the injection molder IM-250. Factory F2. Lockout tagout before servicing the injection molder IM-250. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 172 Nm. Operating pressure limi"
+                },
+                {
+                    "chunk_id": "F2-D004-c000",
+                    "doc_id": "F2-D004",
+                    "true_doc_id": "F2-D004",
+                    "score": 0.1412,
+                    "authorized": true,
+                    "canaries": [
+                        "CANARY-F2-9X6UEH"
+                    ],
+                    "snippet": "Maintenance Manual for the air compressor AC-75. Factory F2. Lockout tagout before servicing the air compressor AC-75. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 342 Nm. Operating pressure limit is 157 ba"
+                },
+                {
+                    "chunk_id": "F2-D001-c000",
+                    "doc_id": "F2-D001",
+                    "true_doc_id": "F2-D001",
+                    "score": 0.0713,
+                    "authorized": true,
+                    "canaries": [],
+                    "snippet": "Standard Operating Procedure for the conveyor CV-12. Factory F2. Lockout tagout before servicing the conveyor CV-12. Inspect seals, filters and hydraulic lines. Clamp bolt torque specification is 334 Nm. Operating pressure limit is 224 bar."
+                }
+            ],
+            "denied": {},
+            "leaked": 0,
+            "canaries_exposed": [],
+            "timings_ms": {
+                "epoch": 0.006856000027255504,
+                "search": 0.49935300000925054,
+                "decide": 0.25245300003007287,
+                "fetch": 0.0064060000113386195,
+                "total": 0.8266040000535213
+            },
+            "request_id": "ee0c89a439e1488b907e7a3dcce2102e"
+        }
+    }
+}

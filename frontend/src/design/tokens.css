@@ -1,0 +1,68 @@
+/* DESIGN.md §2.1. The single place colors are defined. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* neutrals (slate) */
+  --bg:            #F7F8FA;
+  --surface:       #FFFFFF;
+  --surface-2:     #F1F3F6;
+  --border:        #E2E6EC;
+  --border-strong: #CBD2DC;
+  --text:          #111827;
+  --text-2:        #4B5563;
+  --text-3:        #8A94A6;
+
+  /* brand / interactive */
+  --primary:       #0F5C73;
+  --primary-hover: #0B4A5D;
+  --primary-soft:  #E6F2F5;
+  --focus:         #2D9CDB;
+
+  /* semantic */
+  --ok:            #1E8E5A;  --ok-soft:      #E7F5EE;
+  --neutral-deny:  #6B7280;  --neutral-soft: #F1F2F4;
+  --warn:          #B7791F;  --warn-soft:    #FDF5E6;
+  --info:          #3B5BDB;  --info-soft:    #ECF0FD;
+  --quarantine:    #7048C8;  --quarantine-soft: #F1ECFB;
+  --danger:        #C62828;  --danger-soft:  #FDECEC;
+}
+
+html { font-size: 14px; }
+html[data-presenter="true"] { font-size: 17px; }
+
+body {
+  @apply bg-bg font-sans text-ui text-text antialiased;
+  font-feature-settings: "cv11";
+}
+
+*:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* DESIGN.md §3 breakpoints: 1024–1279 collapses SideNav to icons; <1024 shows a notice. */
+/* Presenter Mode also collapses the nav to widen the Attack Lab columns (§9). */
+html[data-presenter="true"] .side-nav { width: 64px; }
+html[data-presenter="true"] .side-nav .nav-label { display: none; }
+html[data-presenter="true"] .side-nav .nav-divider { display: block; }
+@media (max-width: 1279px) {
+  .side-nav { width: 64px; }
+  .side-nav .nav-label { display: none; }
+  .side-nav .nav-divider { display: block; }
+}
+@media (max-width: 1023px) {
+  .small-screen-notice { display: flex; }
+}
+
+/* Toasts (role="status" via sonner): borders not shadows, semantic left accent. */
+.app-toast { font-family: Inter, system-ui, sans-serif; font-size: 1rem; border: 1px solid var(--border) !important; border-left: 3px solid var(--border-strong) !important; color: var(--text) !important; background: var(--surface) !important; }
+.app-toast[data-type="success"] { border-left-color: var(--ok) !important; }
+.app-toast[data-type="warning"] { border-left-color: var(--warn) !important; }
+.app-toast[data-type="error"] { border-left-color: var(--danger) !important; }
+.app-toast.toast-info { border-left-color: var(--info) !important; }
+.app-toast.toast-quarantine { border-left-color: var(--quarantine) !important; }

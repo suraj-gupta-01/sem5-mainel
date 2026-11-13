@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "authz-integrity-rag"
+version = "0.1.0"
+description = "Authorization-integrity layer for secure multi-tenant industrial RAG"
+requires-python = ">=3.10"
+dependencies = [
+  "qdrant-client>=1.10",
+  "fastapi>=0.110",
+  "pydantic>=2",
+  "uvicorn>=0.29",
+]
+
+[project.optional-dependencies]
+st = ["sentence-transformers>=2.7"]
+dev = ["pytest>=8", "hypothesis>=6", "httpx>=0.27"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.uv]
+# Smart App Control blocks newer unsigned grpcio DLLs on this machine; 1.68.1 is allowed.
+constraint-dependencies = ["grpcio==1.68.1", "hypothesis==6.135.0"]
