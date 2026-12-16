@@ -139,6 +139,8 @@ class PolicyRegistry:
 
     def reassign(self, doc_id: str, new_owner: str, new_acl: Iterable[AclEntry]) -> int:
         new_acl = self._validate_acl(new_acl)
+        if not new_acl:
+            raise ValueError("document must have at least one ACL entry")
         with self.db.tx() as c:
             before = c.execute("SELECT owner_tenant FROM documents WHERE doc_id = ?", (doc_id,)).fetchone()
             self._next_version(c, doc_id, owner=new_owner)
@@ -193,14 +195,13 @@ class PolicyRegistry:
         return out
 
     def owners_at_versions(self, pairs: Iterable[tuple[str, int]]) -> dict[tuple[str, int], str]:
-        pairs = [(d, v) for d, v in pairs if d is not None and v is not None]
-        out = {}
-        for d, v in set(pairs):
-            r = self.db.query("SELECT owner_tenant FROM document_history WHERE doc_id = ? AND policy_version = ?",
-                              (d, int(v)))
-            if r:
-                out[(d, int(v))] = r[0][0]
-        return out
+        pairs = list({(d, int(v)) for d, v in pairs if d is not None and v is not None})
+        if not pairs:
+            return {}
+        ph = ",".join("(?, ?)" for _ in pairs)
+        rows = self.db.query("SELECT doc_id, policy_version, owner_tenant FROM document_history"
+                             f" WHERE (doc_id, policy_version) IN (VALUES {ph})", [x for p in pairs for x in p])
+        return {(r[0], r[1]): r[2] for r in rows}
 
     def list_documents(self) -> list[PolicyRecord]:
         ids = [r[0] for r in self.db.query("SELECT doc_id FROM documents")]

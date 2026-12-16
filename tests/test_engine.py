@@ -5,6 +5,7 @@ from authz_rag.models import AclEntry, Hint, PolicyRecord, Reason, Subject
 from authz_rag.signing import Signer
 
 SIG = Signer(b"k")
+VER = SIG.verifier()
 ENG = Subject("u1", "F1", "engineer", "maintenance")
 OTHER = Subject("u9", "F2", "engineer", "maintenance")
 
@@ -15,13 +16,13 @@ def pol(owner="F1", v=1, status="active", acl=(AclEntry("tenant", "F1"),)):
 
 def hint(tenant="F1", v=1, sig="auto", doc="D1"):
     if sig == "auto":
-        sig = SIG.sign(doc, tenant, v)
+        sig = SIG.sign("D1-c000", doc, tenant, v)
     return Hint("D1-c000", doc, tenant, v, sig)
 
 
 def test_allow_and_policy_deny():
-    assert decide(ENG, hint(), pol(), verify=SIG.verify).allow
-    d = decide(OTHER, hint(tenant="F1"), pol(), verify=SIG.verify)
+    assert decide(ENG, hint(), pol(), verify=VER.verify).allow
+    d = decide(OTHER, hint(tenant="F1"), pol(), verify=VER.verify)
     assert not d.allow and d.reason == Reason.POLICY
 
 
@@ -40,24 +41,24 @@ def test_missing_and_status():
 
 
 def test_tamper_vs_mismatch():
-    forged = Hint("D1-c000", "D1", "F2", 1, SIG.sign("D1", "F1", 1))  # tenant rewritten, sig over truth
-    assert decide(OTHER, forged, pol(), verify=SIG.verify).reason == Reason.TAMPER
+    forged = Hint("D1-c000", "D1", "F2", 1, SIG.sign("D1-c000", "D1", "F1", 1))  # tenant rewritten, sig over truth
+    assert decide(OTHER, forged, pol(), verify=VER.verify).reason == Reason.TAMPER
     assert decide(OTHER, forged, pol(), verify=None).reason == Reason.MISMATCH  # HMAC ablation
 
 
 def test_stale_owner_change_and_future_version():
     # doc moved F1 -> F2 at v2; index still says F1@v1 (validly signed at the time)
     d = decide(ENG, hint("F1", 1), pol(owner="F2", v=2, acl=(AclEntry("tenant", "F2"),)),
-               owner_at_hint_version="F1", verify=SIG.verify)
+               owner_at_hint_version="F1", verify=VER.verify)
     assert d.reason == Reason.STALE and not d.allow
-    assert decide(ENG, hint("F1", 5), pol(v=2), verify=SIG.verify).reason == Reason.MISMATCH
+    assert decide(ENG, hint("F1", 5), pol(v=2), verify=VER.verify).reason == Reason.MISMATCH
 
 
 def test_stale_hint_same_owner_still_uses_live_acl():
-    d = decide(ENG, hint("F1", 1), pol(v=3), owner_at_hint_version="F1", verify=SIG.verify)
+    d = decide(ENG, hint("F1", 1), pol(v=3), owner_at_hint_version="F1", verify=VER.verify)
     assert d.allow and d.detail == "stale_hint"
     d = decide(ENG, hint("F1", 1), pol(v=3, acl=(AclEntry("tenant", "F9"),)), owner_at_hint_version="F1",
-               verify=SIG.verify)
+               verify=VER.verify)
     assert not d.allow and d.reason == Reason.POLICY
 
 
@@ -74,10 +75,10 @@ acl_st = st.lists(st.builds(AclEntry, st.sampled_from(["tenant", "department", "
 def test_allow_implies_all_invariants(subj_t, owner, hint_t, hv, pv, status, acl, sig_ok, hist, exists):
     s = Subject("u1", subj_t, "engineer", "maintenance")
     p = PolicyRecord("D1", owner, "c", pv, status, tuple(acl)) if exists else None
-    sig = SIG.sign("D1", hint_t, hv) if (sig_ok and hint_t and hv is not None) else "bogus"
-    d = decide(s, Hint("D1-c000", "D1", hint_t, hv, sig), p, hist, SIG.verify)
+    sig = SIG.sign("D1-c000", "D1", hint_t, hv) if (sig_ok and hint_t and hv is not None) else "bogus"
+    d = decide(s, Hint("D1-c000", "D1", hint_t, hv, sig), p, hist, VER.verify)
     if d.allow:
         assert p is not None and p.status == "active"
         assert hint_t == owner, "untrusted tenant hint disagreed with registry yet ALLOW"
-        assert SIG.verify("D1", hint_t, hv, sig)
+        assert VER.verify("D1-c000", "D1", hint_t, hv, sig)
         assert acl_permits(s, p.acl)

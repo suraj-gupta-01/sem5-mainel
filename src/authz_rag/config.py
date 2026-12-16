@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 ConsistencyMode = Literal["strong", "bounded"]
+DEV_SIGNING_SEED = b"dev-registry-signing-key-change-me"
+DEV_TOKEN_KEY = b"dev-token-key-change-me"
 
 
 @dataclass
@@ -36,11 +38,16 @@ class Settings:
     consistency_mode: ConsistencyMode = "strong"
     staleness_ms: int = 0                # T for bounded mode
 
-    # secrets (dev defaults; override in deployment)
-    hmac_key: bytes = field(default=b"dev-registry-signing-key-change-me")
-    token_key: bytes = field(default=b"dev-token-key-change-me")
+    # environment: "dev" allows the default keys below; anything else refuses them (PRD L6.3)
+    env: str = "dev"
+
+    # secrets (dev defaults; deployments pass keys from a secrets manager)
+    signing_seed: bytes = field(default=DEV_SIGNING_SEED)   # Ed25519 seed, held only by ingestion/recovery
+    token_key: bytes = field(default=DEV_TOKEN_KEY)
 
     def __post_init__(self) -> None:
+        if self.env != "dev" and (self.signing_seed == DEV_SIGNING_SEED or self.token_key == DEV_TOKEN_KEY):
+            raise ValueError(f"default keys are not allowed in env={self.env!r}")
         if self.consistency_mode == "strong":
             self.staleness_ms = 0
         if self.k < 1 or self.overfetch < 1:

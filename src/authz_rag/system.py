@@ -49,16 +49,16 @@ def build_system(s: Optional[Settings] = None, *, b3_ttl_s: float = 30.0, b3_on_
     content, audit = ContentStore(db), AuditLog(db)
     embedder = embedder or get_embedder(s.embedder, s.embed_dim)
     index = index or VectorIndex.local(s.qdrant_location, embedder.dim)
-    signer = Signer(s.hmac_key)
+    signer = Signer(s.signing_seed)
     qm = QuarantineManager(s, registry, content, index, embedder, signer, audit)
     kw = dict(chunk_words=s.chunk_words, overlap=s.chunk_overlap, k=s.k)
     return System(
         settings=s, db=db, registry=registry, content=content, audit=audit, index=index, embedder=embedder,
         signer=signer, quarantine=qm,
         ingestor=Ingestor(s, registry, content, index, embedder, signer, audit, qm),
-        gateway=IntegrityGateway(s, registry, content, index, embedder, signer, audit, qm),
+        gateway=IntegrityGateway(s, registry, content, index, embedder, signer.verifier(), audit, qm),
         policy=PolicyService(registry, qm, sync_refresh=sync_refresh),
-        reconciler=Reconciler(s, registry, index, signer, qm),
+        reconciler=Reconciler(s, registry, index, signer.verifier(), qm),
         b1=B1SharedFilter(index, embedder, **kw),
         b2=B2PerTenant(index, embedder, **kw),
         b3=B3NaivePostCheck(index, embedder, registry, audit, ttl_s=b3_ttl_s, on_error=b3_on_error,

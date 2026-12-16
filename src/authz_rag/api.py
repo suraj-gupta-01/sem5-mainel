@@ -81,6 +81,14 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
         if not (s.role == "admin" and s.tenant_id == rec.owner_tenant):
             raise HTTPException(403, "not an admin of the owning tenant")
 
+    def policy_call(fn, *args):
+        try:
+            return fn(*args)
+        except KeyError:
+            raise HTTPException(404, "unknown document")
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
     def require_platform(s: Subject) -> None:
         if s.role != "platform_admin":
             raise HTTPException(403, "platform admin only")
@@ -127,18 +135,18 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
     @app.post("/policy/grant")
     def grant(body: AclIn, s: Subject = Depends(subject)):
         require_admin_for(s, body.doc_id)
-        return {"epoch": h.sys.policy.grant(body.doc_id, AclEntry(body.principal_type, body.principal_id))}
+        return {"epoch": policy_call(h.sys.policy.grant, body.doc_id, AclEntry(body.principal_type, body.principal_id))}
 
     @app.post("/policy/revoke")
     def revoke(body: AclIn, s: Subject = Depends(subject)):
         require_admin_for(s, body.doc_id)
-        return {"epoch": h.sys.policy.revoke(body.doc_id, AclEntry(body.principal_type, body.principal_id))}
+        return {"epoch": policy_call(h.sys.policy.revoke, body.doc_id, AclEntry(body.principal_type, body.principal_id))}
 
     @app.post("/policy/reassign")
     def reassign(body: ReassignIn, s: Subject = Depends(subject)):
         require_platform(s)
         acl = [AclEntry(a.principal_type, a.principal_id) for a in body.acl]
-        return {"epoch": h.sys.policy.reassign(body.doc_id, body.new_owner, acl)}
+        return {"epoch": policy_call(h.sys.policy.reassign, body.doc_id, body.new_owner, acl)}
 
     @app.get("/quarantine")
     def quarantine(s: Subject = Depends(subject)):

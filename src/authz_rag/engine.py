@@ -10,7 +10,7 @@ from typing import Callable, Optional
 
 from .models import AclEntry, Decision, Hint, PolicyRecord, Reason, Subject
 
-SigVerifier = Callable[[Optional[str], Optional[str], Optional[int], Optional[str]], bool]
+SigVerifier = Callable[[str, Optional[str], Optional[str], Optional[int], Optional[str]], bool]
 
 
 def acl_permits(subject: Subject, acl: tuple[AclEntry, ...]) -> bool:
@@ -43,7 +43,7 @@ def check_integrity(hint: Hint, policy: Optional[PolicyRecord], owner_at_hint_ve
     if not isinstance(hint.policy_version, int) or hint.policy_version < 1 \
             or hint.policy_version > policy.policy_version:
         return Decision(False, Reason.MISMATCH, "policy_version_out_of_range")
-    if verify is not None and not verify(hint.doc_id, hint.tenant_id, hint.policy_version, hint.sig):
+    if verify is not None and not verify(hint.chunk_id, hint.doc_id, hint.tenant_id, hint.policy_version, hint.sig):
         return Decision(False, Reason.TAMPER, "bad_signature")
     if hint.tenant_id != policy.owner_tenant:
         if hint.policy_version < policy.policy_version and owner_at_hint_version == hint.tenant_id:

@@ -61,8 +61,13 @@ class Ingestor:
                 return self._reject(doc_id, Reason.MISSING, "no_registry_record")
             if rec.status != "active":
                 return self._reject(doc_id, Reason.POLICY, f"status_{rec.status}")
-            if uploader is not None and uploader.role != "platform_admin" and uploader.tenant_id != rec.owner_tenant:
-                return self._reject(doc_id, Reason.POLICY, "uploader_not_owner")
+            if uploader is not None:
+                # Defect 2 / PRD L6.4 + L2.7: only the owning tenant's admin may upload. The platform
+                # operator does not write tenant content; it repairs via recover() from the content store.
+                if uploader.role != "admin":
+                    return self._reject(doc_id, Reason.POLICY, "uploader_not_admin")
+                if uploader.tenant_id != rec.owner_tenant:
+                    return self._reject(doc_id, Reason.POLICY, "uploader_not_owner")
             if not rec.acl:
                 self.content.put_chunks(doc_id, chunk_text(doc_id, text, self.s.chunk_words, self.s.chunk_overlap))
                 self.qm.quarantine(doc_id, Reason.MISSING, {"acl": []}, {"acl": "non-empty"}, rec)
@@ -75,6 +80,11 @@ class Ingestor:
                 return IngestResult("quarantined", "declared_tenant_mismatch")
 
         chunks = chunk_text(doc_id, text, self.s.chunk_words, self.s.chunk_overlap)
+        # Re-ingest (PRD L2.8, defect 1): remove points the new chunking no longer produces *before*
+        # replacing content, so no query sees an index point whose chunk has left the content store.
+        new_ids = {c[0] for c in chunks}
+        self.index.delete_chunks(self.s.collection,
+                                 [c for c in self.content.chunk_ids_for(doc_id) if c not in new_ids])
         self.content.put_chunks(doc_id, chunks)
         vecs = self.embedder.embed([c[2] for c in chunks])
         items = []
@@ -82,7 +92,7 @@ class Ingestor:
             if bypass_validation:
                 p = {"chunk_id": cid, "doc_id": doc_id, "tenant_id": declared_tenant,
                      "policy_version": rec.policy_version if rec else 1,
-                     "sig": self.signer.sign(doc_id, rec.owner_tenant, rec.policy_version) if rec else None}
+                     "sig": self.signer.sign(cid, doc_id, rec.owner_tenant, rec.policy_version) if rec else None}
                 if not self.s.late_binding:
                     p["text"] = t
             else:

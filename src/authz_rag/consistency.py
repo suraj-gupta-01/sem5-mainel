@@ -30,10 +30,10 @@ class EpochTracker:
 
     def current(self) -> int:
         """May raise RegistryError: callers must fail closed."""
-        if self.mode == "strong":
+        if self.mode == "strong" or self.staleness_s == 0:   # T = 0 is strong (defect 3)
             return self.registry.get_epoch()
         with self._lock:
-            now = time.monotonic()
+            now = time.perf_counter()
             if self._epoch is None or now - self._read_at > self.staleness_s:
                 self._epoch = self.registry.get_epoch()
                 self._read_at = now

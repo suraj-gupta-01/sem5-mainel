@@ -20,7 +20,7 @@ from .models import (INTEGRITY_REASONS, AuthzUnavailable, Decision, QueryResult,
                      RetrievedChunk, Subject)
 from .quarantine import QuarantineManager, hint_from_payload
 from .registry import PolicyRegistry, RegistryError, validate_record
-from .signing import Signer
+from .signing import Verifier
 from .stores import AuditLog, ContentStore
 
 
@@ -28,9 +28,9 @@ class IntegrityGateway:
     name = "P"
 
     def __init__(self, s: Settings, registry: PolicyRegistry, content: ContentStore, index: VectorIndex,
-                 embedder: Embedder, signer: Signer, audit: AuditLog, qm: QuarantineManager):
+                 embedder: Embedder, verifier: Verifier, audit: AuditLog, qm: QuarantineManager):
         self.s, self.registry, self.content, self.index = s, registry, content, index
-        self.embedder, self.signer, self.audit, self.qm = embedder, signer, audit, qm
+        self.embedder, self.verifier, self.audit, self.qm = embedder, verifier, audit, qm
         self.epochs = EpochTracker(registry, s.consistency_mode, s.staleness_ms)
         self.cache = DecisionCache()
 
@@ -74,7 +74,7 @@ class IntegrityGateway:
                 raise self._fail(rid, subject, f"policies: {e}") from e
             if not all(validate_record(r) for r in policies.values()):
                 raise self._fail(rid, subject, "registry returned invalid records")
-            verify = self.signer.verify if self.s.hmac_enabled else None
+            verify = self.verifier.verify if self.s.hmac_enabled else None
             for i in todo:
                 h = hints[i][0]
                 pol = policies.get(h.doc_id) if h.doc_id else None

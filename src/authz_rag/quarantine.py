@@ -14,20 +14,23 @@ from .engine import check_integrity
 from .index import VectorIndex
 from .models import INTEGRITY_REASONS, AclEntry, Hint, PolicyRecord, Reason
 from .registry import PolicyRegistry, RegistryError
-from .signing import Signer
+from .signing import Signer, Verifier
 from .stores import AuditLog, ContentStore
 
 
 def hint_from_payload(p: dict) -> Hint:
+    def s(key):  # untrusted payload: wrong-typed fields count as missing (defect 4)
+        v = p.get(key)
+        return v if isinstance(v, str) else None
     v = p.get("policy_version")
-    return Hint(chunk_id=p.get("chunk_id", ""), doc_id=p.get("doc_id"), tenant_id=p.get("tenant_id"),
-                policy_version=v if isinstance(v, int) else None, sig=p.get("sig"))
+    return Hint(chunk_id=s("chunk_id") or "", doc_id=s("doc_id"), tenant_id=s("tenant_id"),
+                policy_version=v if isinstance(v, int) and not isinstance(v, bool) else None, sig=s("sig"))
 
 
 def trusted_payload(chunk_id: str, rec: PolicyRecord, signer: Signer, text: Optional[str] = None) -> dict:
     p = {"chunk_id": chunk_id, "doc_id": rec.doc_id, "tenant_id": rec.owner_tenant,
          "policy_version": rec.policy_version,
-         "sig": signer.sign(rec.doc_id, rec.owner_tenant, rec.policy_version)}
+         "sig": signer.sign(chunk_id, rec.doc_id, rec.owner_tenant, rec.policy_version)}
     if text is not None:
         p["text"] = text
     return p
@@ -123,16 +126,16 @@ class ReconcileReport:
 class Reconciler:
     """Background diff of every index payload against the registry."""
 
-    def __init__(self, s: Settings, registry: PolicyRegistry, index: VectorIndex, signer: Signer,
+    def __init__(self, s: Settings, registry: PolicyRegistry, index: VectorIndex, verifier: Verifier,
                  qm: QuarantineManager):
-        self.s, self.registry, self.index, self.signer, self.qm = s, registry, index, signer, qm
+        self.s, self.registry, self.index, self.verifier, self.qm = s, registry, index, verifier, qm
 
     def run(self, repair_stale: bool = True) -> ReconcileReport:
         payloads = self.index.scroll_all(self.s.collection)
         hints = [hint_from_payload(p) for p in payloads]
         policies = self.registry.get_policies(h.doc_id for h in hints if h.doc_id)
         owners = self.registry.owners_at_versions((h.doc_id, h.policy_version) for h in hints)
-        verify = self.signer.verify if self.s.hmac_enabled else None
+        verify = self.verifier.verify if self.s.hmac_enabled else None
         rep = ReconcileReport(scanned=len(hints))
         flagged: dict[str, tuple[Reason, Hint]] = {}
         stale: set[str] = set()

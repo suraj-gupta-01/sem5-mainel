@@ -87,7 +87,9 @@ def test_f2_forged_chunk_doc_binding_blocked_by_late_binding(world):
 
 
 def test_f2_ablation_no_late_binding_leaks(make_world):
-    s, docs = make_world(Settings(chunk_words=200, late_binding=False))
+    # Signatures now bind chunk_id (L6.2), so they also catch a forged binding; disable both to isolate
+    # what late binding alone contributes.
+    s, docs = make_world(Settings(chunk_words=200, late_binding=False, hmac_enabled=False))
     target = next(d for d in docs.values() if d.tenant == "F1" and d.canary)
     cover = next(d for d in docs.values() if d.tenant == "F2" and not d.canary)
     _forge_binding(s, s.settings.collection, f"{target.doc_id}-c000", cover.doc_id)

@@ -64,6 +64,11 @@ class VectorIndex:
     def delete_keys(self, collection: str, chunk_id: str, keys: list[str]) -> None:
         self.client.delete_payload(collection, keys=keys, points=[point_id(chunk_id)], wait=True)
 
+    def delete_chunks(self, collection: str, chunk_ids: list[str]) -> None:
+        if chunk_ids and self.client.collection_exists(collection):
+            self.client.delete(collection, points_selector=qm.PointIdsList(points=[point_id(c) for c in chunk_ids]),
+                               wait=True)
+
     def delete_doc(self, collection: str, doc_id: str) -> None:
         if self.client.collection_exists(collection):
             self.client.delete(collection, points_selector=qm.FilterSelector(filter=qm.Filter(
