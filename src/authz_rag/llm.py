@@ -70,7 +70,7 @@ class OpenAICompatGenerator:
 _WORD = re.compile(r"[a-z0-9][a-z0-9.\-]*")
 _STOP = set("a an the is are was were be of for to in on at by with and or what which who how do does i "
             "use we our my your this that it its there their when where why can should must".split())
-_CHUNK = re.compile(r'<chunk id="([^"]+)"[^>]*>\n(.*?)\n</chunk>', re.S)
+_CHUNK = re.compile(r'<chunk id="([^"]+)" title="([^"]*)"[^>]*>\n(.*?)\n</chunk>', re.S)
 
 
 def _content_words(s: str) -> set[str]:
@@ -86,9 +86,11 @@ class StubGenerator:
         question = user.rsplit("Question:", 1)[-1].strip()
         q = _content_words(question)
         best, best_cov = None, 0.0
-        for cid, text in _CHUNK.findall(user):
+        for cid, title, text in _CHUNK.findall(user):
+            # Words the title already matches pick the document, not the sentence: score the rest.
+            qs = (q - _content_words(title)) or q
             for sent in re.split(r"(?<=[.;])\s+", text):
-                cov = len(q & _content_words(sent)) / len(q) if q else 0.0
+                cov = len(qs & _content_words(sent)) / len(qs) if qs else 0.0
                 if cov > best_cov:
                     best, best_cov = (sent.strip(), cid), cov
         if best is None or best_cov < 0.5:

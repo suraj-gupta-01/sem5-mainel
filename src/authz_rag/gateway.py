@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 import uuid
 from collections import Counter
-from typing import Optional
+from typing import Callable, Optional
 
 from .config import Settings
 from .consistency import DecisionCache, EpochTracker
@@ -38,7 +38,10 @@ class IntegrityGateway:
         self.audit.event("fail_closed", {"request_id": rid, "user_id": subject.user_id, "why": why})
         return AuthzUnavailable(why)
 
-    def query(self, subject: Subject, text: str, k: Optional[int] = None) -> QueryResult:
+    def query(self, subject: Subject, text: str, k: Optional[int] = None,
+              accept: Optional[Callable[[str], bool]] = None) -> QueryResult:
+        """``accept(doc_id)``: optional user-chosen metadata filter (L4.4), applied only to chunks that
+        were already ALLOWed, using trusted metadata; it can narrow the result, never widen it."""
         k = k or self.s.k
         rid = uuid.uuid4().hex
         t = {"start": time.perf_counter()}
@@ -51,10 +54,33 @@ class IntegrityGateway:
         t["epoch"] = time.perf_counter()
 
         vec = self.embedder.embed([text])[0]
-        cands = self.index.search(self.s.collection, vec, limit=k * self.s.overfetch,
-                                  tenant_hint=subject.tenant_id, extra_doc_ids=shared)  # hint only; never trusted
-        t["search"] = time.perf_counter()
+        # Adaptive over-fetch (L4.3): if fewer than k chunks survive authorization while the index may
+        # hold more candidates, search again with double the limit, up to k * overfetch_max.
+        limit = k * self.s.overfetch
+        while True:
+            cands = self._search(subject, vec, text, limit, shared)   # hints only; never trusted
+            t["search"] = time.perf_counter()
+            last = len(cands) < limit or limit >= k * self.s.overfetch_max
+            res = self._authorize(subject, cands, epoch, rid, k, t, record=last, accept=accept)
+            if last or len(res.chunks) >= k:
+                if not last:
+                    self._audit(rid, subject, res, epoch)
+                return res
+            limit *= 2
 
+    def _search(self, subject: Subject, vec: list[float], text: str, limit: int, shared: list[str]) -> list:
+        if self.s.hybrid:
+            return self.index.hybrid_search(self.s.collection, vec, text, limit, self.s.rrf_k,
+                                            tenant_hint=subject.tenant_id, extra_doc_ids=shared)
+        return self.index.search(self.s.collection, vec, limit=limit, tenant_hint=subject.tenant_id,
+                                 extra_doc_ids=shared)
+
+    def _audit(self, rid: str, subject: Subject, res: QueryResult, epoch: int) -> None:
+        self.audit.decisions([self.audit.row(rid, self.name, subject, cid, doc, d, epoch)
+                              for cid, doc, d in res.decisions])
+
+    def _authorize(self, subject: Subject, cands: list, epoch: int, rid: str, k: int, t: dict,
+                   record: bool, accept: Optional[Callable[[str], bool]] = None) -> QueryResult:
         hints = [(hint_from_payload(p), score, p) for p, score in cands]
         decisions: list[Optional[Decision]] = [None] * len(hints)
         todo: list[int] = []
@@ -134,18 +160,21 @@ class IntegrityGateway:
                     seen.add(key)
                     self.qm.flag_reindex(h.doc_id)
 
-        allowed = [(h, score, p) for i, (h, score, p) in enumerate(hints) if decisions[i].allow][:k]
+        allowed = [(h, score, p) for i, (h, score, p) in enumerate(hints)
+                   if decisions[i].allow and (accept is None or accept(h.doc_id))][:k]
         chunks = []
         for h, score, p in allowed:
             text = records[h.chunk_id][1] if self.s.late_binding else p.get("text", "")
             chunks.append(RetrievedChunk(h.chunk_id, h.doc_id or "", text, score))
         t["fetch"] = time.perf_counter()
 
-        self.audit.decisions([self.audit.row(rid, self.name, subject, h.chunk_id, h.doc_id,
-                                             decisions[i], epoch) for i, (h, _, _) in enumerate(hints)])
         denied = Counter(d.reason.value for d in decisions if not d.allow)
         timings = {"epoch": t["epoch"] - t["start"], "search": t["search"] - t["epoch"],
                    "decide": t["decide"] - t["search"], "fetch": t["fetch"] - t["decide"]}
         timings = {k_: v * 1000 for k_, v in timings.items()}
         timings["total"] = (time.perf_counter() - t["start"]) * 1000
-        return QueryResult(chunks, dict(denied), epoch, timings, rid)
+        res = QueryResult(chunks, dict(denied), epoch, timings, rid,
+                          [(h.chunk_id, h.doc_id, decisions[i]) for i, (h, _, _) in enumerate(hints)])
+        if record:
+            self._audit(rid, subject, res, epoch)
+        return res

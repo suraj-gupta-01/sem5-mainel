@@ -77,6 +77,7 @@ class QueryResult:
     epoch: Optional[int] = None
     timings_ms: dict[str, float] = field(default_factory=dict)
     request_id: str = ""
+    decisions: list = field(default_factory=list, repr=False)   # (chunk_id, doc_id, Decision) for the audit
 
 
 class AuthzUnavailable(Exception):

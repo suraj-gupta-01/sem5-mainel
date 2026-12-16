@@ -11,6 +11,7 @@ from typing import Optional
 from .config import Settings
 from .embeddings import Embedder
 from .engine import check_integrity
+from .hybrid import bm25_doc_vector
 from .index import VectorIndex
 from .models import INTEGRITY_REASONS, AclEntry, Hint, PolicyRecord, Reason
 from .registry import PolicyRegistry, RegistryError
@@ -68,7 +69,8 @@ class QuarantineManager:
         vecs = self.embedder.embed([inputs[cid] for cid, _ in ordered])
         self.index.upsert(self.s.collection, [
             (cid, v, trusted_payload(cid, rec, self.signer, None if self.s.late_binding else t))
-            for (cid, t), v in zip(ordered, vecs)])
+            for (cid, t), v in zip(ordered, vecs)],
+            sparse=[bm25_doc_vector(inputs[cid]) for cid, _ in ordered] if self.s.hybrid else None)
         return len(ordered)
 
     def refresh_hints(self, doc_id: str) -> int:

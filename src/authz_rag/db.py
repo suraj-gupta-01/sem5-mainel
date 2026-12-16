@@ -75,12 +75,46 @@ CREATE TABLE IF NOT EXISTS chunks (
 );
 CREATE INDEX IF NOT EXISTS chunks_doc ON chunks(doc_id);
 CREATE TABLE IF NOT EXISTS doc_meta (
-  doc_id         TEXT PRIMARY KEY,
-  title          TEXT NOT NULL,
-  revision       TEXT,
-  ocr            INTEGER NOT NULL DEFAULT 0,
-  ocr_confidence REAL,
-  review_pages   TEXT NOT NULL DEFAULT '[]'
+  doc_id          TEXT PRIMARY KEY,
+  title           TEXT NOT NULL,
+  revision        TEXT,
+  ocr             INTEGER NOT NULL DEFAULT 0,
+  ocr_confidence  REAL,
+  review_pages    TEXT NOT NULL DEFAULT '[]',
+  doc_type        TEXT,
+  draft           INTEGER NOT NULL DEFAULT 0,
+  effective_date  TEXT,
+  review_due      TEXT,
+  owner_dept      TEXT,
+  equipment       TEXT NOT NULL DEFAULT '[]',
+  content_hash    TEXT,
+  minhash         TEXT,
+  injection_flags INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS revisions (
+  doc_id         TEXT NOT NULL,
+  revision       TEXT NOT NULL,
+  content_hash   TEXT NOT NULL,
+  effective_date TEXT,
+  review_due     TEXT,
+  uploaded_by    TEXT,
+  created_at     REAL NOT NULL,
+  superseded_by  TEXT,
+  PRIMARY KEY (doc_id, revision)
+);
+CREATE TABLE IF NOT EXISTS revision_chunks (
+  doc_id   TEXT NOT NULL,
+  revision TEXT NOT NULL,
+  chunk_id TEXT NOT NULL,
+  seq      INTEGER NOT NULL,
+  text     TEXT NOT NULL,
+  section  TEXT NOT NULL DEFAULT '',
+  page     INTEGER,
+  PRIMARY KEY (doc_id, revision, chunk_id)
+);
+CREATE TABLE IF NOT EXISTS tenant_policy (
+  tenant_id TEXT PRIMARY KEY,
+  pii_mode  TEXT NOT NULL DEFAULT 'mask' CHECK (pii_mode IN ('mask', 'block', 'off'))
 );
 CREATE TABLE IF NOT EXISTS kv (
   key   TEXT PRIMARY KEY,

@@ -220,6 +220,15 @@ class PolicyRegistry:
             (s.tenant_id, s.user_id, s.tenant_id, f"{s.tenant_id}:{s.department}", f"{s.tenant_id}:{s.role}"))
         return [x[0] for x in rows]
 
+    def pii_mode(self, tenant_id: str) -> str:
+        r = self.db.query("SELECT pii_mode FROM tenant_policy WHERE tenant_id = ?", (tenant_id,))
+        return r[0][0] if r else "mask"                     # default: mask PII (L2.6)
+
+    def set_pii_mode(self, tenant_id: str, mode: str) -> None:
+        if mode not in ("mask", "block", "off"):
+            raise ValueError(mode)
+        self.db.execute("INSERT OR REPLACE INTO tenant_policy VALUES (?, ?)", (tenant_id, mode))
+
     def list_documents(self) -> list[PolicyRecord]:
         ids = [r[0] for r in self.db.query("SELECT doc_id FROM documents")]
         return list(self.get_policies(ids).values()) if ids else []

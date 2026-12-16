@@ -26,9 +26,18 @@ class Settings:
     chunk_tokens: int = 300              # structure-aware chunker (L3.1)
     chunk_overlap_pct: float = 0.15
 
-    # retrieval
+    # retrieval (L4)
     k: int = 5
     overfetch: int = 3                   # k' = k * overfetch candidates before authorization
+    overfetch_max: int = 64              # adaptive over-fetch cap, in multiples of k (L4.3)
+    hybrid: bool = True                  # dense + BM25 sparse, fused by reciprocal rank fusion (L4.1)
+    rrf_k: int = 60
+    reranker: str = "none"               # "none" | "ce:<model>", e.g. "ce:BAAI/bge-reranker-base" (L4.2)
+    rerank_pool: int = 20                # authorized chunks handed to the reranker
+    authority_weight: float = 0.1        # source-authority feature added to the rerank score (L5.5)
+
+    # governance (L2.4)
+    near_dup_jaccard: float = 0.9
 
     # generation (L1)
     llm_provider: str = "stub"           # "stub" | "groq" | "ollama"

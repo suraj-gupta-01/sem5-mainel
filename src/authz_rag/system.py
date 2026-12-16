@@ -14,6 +14,7 @@ from .ingestion import Ingestor
 from .llm import Generator, get_generator
 from .quarantine import PolicyService, QuarantineManager, Reconciler
 from .rag import Answerer
+from .rerank import get_reranker
 from .registry import PolicyRegistry
 from .signing import Signer
 from .stores import AuditLog, ContentStore
@@ -67,5 +68,6 @@ def build_system(s: Optional[Settings] = None, *, b3_ttl_s: float = 30.0, b3_on_
         b2=B2PerTenant(index, embedder, **kw),
         b3=B3NaivePostCheck(index, embedder, registry, audit, ttl_s=b3_ttl_s, on_error=b3_on_error,
                             overfetch=s.overfetch, **kw),
-        answerer=Answerer(s, gateway, content, generator or get_generator(s), audit),
+        answerer=Answerer(s, gateway, content, generator or get_generator(s), audit, get_reranker(s.reranker),
+                          registry.pii_mode),
     )

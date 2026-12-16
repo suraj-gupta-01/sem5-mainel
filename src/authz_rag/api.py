@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .auth import verify_token
+from .engine import acl_permits
 from .models import AclEntry, AuthzUnavailable, Subject
 from .parsing import ParseError, parse_bytes
 from .registry import RegistryError
@@ -30,6 +31,7 @@ class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     k: Optional[int] = Field(default=None, ge=1, le=20)
     stream: bool = False
+    filters: Optional[dict[str, str]] = None      # {"doc_type": "sop", "equipment": "HP-400"} (L4.4)
 
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -124,8 +126,8 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
     def ask(body: AskIn, s: Subject = Depends(subject)):
         """Answer with citations, or refuse (PRD L1.1). stream=true -> text/event-stream (L1.6)."""
         if not body.stream:
-            return h.sys.answerer.ask(s, body.question, body.k).__dict__
-        events = h.sys.answerer.ask_stream(s, body.question, body.k)   # authorizes before streaming
+            return h.sys.answerer.ask(s, body.question, body.k, body.filters).__dict__
+        events = h.sys.answerer.ask_stream(s, body.question, body.k, body.filters)   # authorizes before streaming
         return StreamingResponse((f"event: {e['event']}\ndata: {json.dumps(e)}\n\n" for e in events),
                                  media_type="text/event-stream")
 
@@ -141,7 +143,7 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
         except ParseError as e:
             raise HTTPException(422, str(e))
         r = h.sys.ingestor.ingest_parsed(doc_id, doc, uploader=s, revision=revision)
-        code = 200 if r.status == "indexed" else 202 if r.status == "quarantined" else 422
+        code = {"indexed": 200, "quarantined": 202, "duplicate": 409}.get(r.status, 422)
         return JSONResponse(status_code=code, content={**r.__dict__, "title": doc.title, "ocr": doc.ocr,
                                                        "review_pages": doc.review_pages})
 
@@ -150,6 +152,46 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
         r = h.sys.ingestor.ingest(body.doc_id, body.text, body.declared_tenant, uploader=s)
         code = 200 if r.status == "indexed" else 202 if r.status == "quarantined" else 422
         return JSONResponse(status_code=code, content=r.__dict__)
+
+    def readable(s: Subject, doc_id: str) -> None:
+        """Document-level read check from the registry (never the index). 404, not 403, so a caller
+        cannot probe which document ids exist in other tenants."""
+        try:
+            rec = h.sys.registry.get_policies([doc_id]).get(doc_id)
+        except RegistryError:
+            raise HTTPException(503, "AUTHZ_UNAVAILABLE")
+        if rec is None or rec.status != "active" or not acl_permits(s, rec.acl):
+            raise HTTPException(404, "not found")
+
+    @app.get("/v1/documents/{doc_id}/revisions")
+    def revisions(doc_id: str, s: Subject = Depends(subject)):
+        """Revision history (L5.1); only the newest revision is retrievable by /v1/ask (L5.2)."""
+        readable(s, doc_id)
+        return {"doc_id": doc_id, "revisions": h.sys.content.revisions(doc_id)}
+
+    @app.get("/v1/documents/{doc_id}/revisions/{revision}")
+    def revision(doc_id: str, revision: str, s: Subject = Depends(subject)):
+        """An older revision, on explicit request (L5.2), marked as superseded when it is."""
+        readable(s, doc_id)
+        row = h.sys.content.revision_row(doc_id, revision)
+        if row is None:
+            raise HTTPException(404, "not found")
+        return {**row, "superseded": row["superseded_by"] is not None,
+                "chunks": h.sys.content.revision_chunks(doc_id, revision)}
+
+    @app.get("/v1/sources/{chunk_id}")
+    def source(chunk_id: str, s: Subject = Depends(subject)):
+        """Source view for a citation (L5.3): the chunk with its neighbours, after a registry check."""
+        meta = h.sys.content.citations([chunk_id]).get(chunk_id)
+        if meta is None:
+            raise HTTPException(404, "not found")
+        readable(s, meta["doc_id"])
+        ids = h.sys.content.chunk_ids_for(meta["doc_id"])
+        i = ids.index(chunk_id)
+        around = ids[max(0, i - 1): i + 2]
+        texts = h.sys.content.get_texts(around)
+        return {**meta, "text": texts[chunk_id],
+                "context": [{"chunk_id": c, "text": texts[c]} for c in around]}
 
     @app.get("/documents")
     def documents(s: Subject = Depends(subject)):

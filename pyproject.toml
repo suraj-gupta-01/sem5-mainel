@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-st = ["sentence-transformers>=2.7"]
+st = ["sentence-transformers>=3"]
 dev = ["pytest>=8", "hypothesis>=6", "fpdf2>=2.7"]
 ocr = ["pytesseract>=0.3", "pypdfium2>=4"]
 
