@@ -16,7 +16,7 @@ from typing import Iterator, Optional
 from .config import Settings
 from .gateway import IntegrityGateway
 from .governance import INJECTION_REDACTION, authority, mask_pii, redact_injection
-from .llm import NOT_FOUND, Generator
+from .llm import NOT_FOUND, Generator, faithfulness
 from .models import RetrievedChunk, Subject
 from .rerank import NoReranker, Reranker
 from .stores import AuditLog, ContentStore
@@ -67,6 +67,11 @@ class _Prepared:
     timings: dict[str, float]
     refusal: Optional[str] = None
     redacted: int = 0
+    denied: dict = field(default_factory=dict)          # operator-side only (logs, metrics), never returned
+    scores: list = field(default_factory=list)
+    cache_hits: int = 0
+    cache_misses: int = 0
+    start_ns: int = 0
 
 
 class Answerer:
@@ -75,6 +80,7 @@ class Answerer:
         self.s, self.gateway, self.content, self.generator, self.audit = s, gateway, content, generator, audit
         self.reranker = reranker or NoReranker()
         self.pii_mode = pii_mode
+        self.observer = None                     # obs.Observer: metrics, trace and text-free log (L7)
 
     def _accept(self, filters: Optional[dict]):
         """User metadata filters (L4.4): doc_type, equipment. Checked against trusted doc_meta."""
@@ -102,7 +108,9 @@ class Answerer:
     # ------------------------------------------------------------------------------- prepare
     def _prepare(self, subject: Subject, question: str, k: Optional[int],
                  filters: Optional[dict] = None) -> _Prepared:
-        t0 = time.perf_counter()
+        t0, start_ns = time.perf_counter(), time.time_ns()
+        question = " ".join(question.split())          # rewrite stage: whitespace normalisation only
+        rewrite_ms = (time.perf_counter() - t0) * 1000
         k = k or self.s.k
         pool = max(k, self.s.rerank_pool) if not isinstance(self.reranker, NoReranker) else k
         r = self.gateway.query(subject, question, pool, accept=self._accept(filters))  # may raise AuthzUnavailable
@@ -111,7 +119,9 @@ class Answerer:
         r.timings_ms["rerank"] = (time.perf_counter() - t1) * 1000
         meta = self.content.citations(c.chunk_id for c in r.chunks)
         system, tmpl = load_prompt(self.s.prompt_version)
-        p = _Prepared(r.request_id, r.epoch, r.chunks, meta, system, "", t0, dict(r.timings_ms))
+        p = _Prepared(r.request_id, r.epoch, r.chunks, meta, system, "", t0, {**r.timings_ms, "rewrite": rewrite_ms},
+                      denied=dict(r.denied), scores=[c.score for c in r.chunks], cache_hits=r.cache_hits,
+                      cache_misses=r.cache_misses, start_ns=start_ns)
         if not r.chunks:
             p.refusal = "no_authorized_context"
         elif max(c.score for c in r.chunks) < self.s.refusal_min_score:
@@ -129,6 +139,7 @@ class Answerer:
 
     # ------------------------------------------------------------------------------ finalize
     def _finalize(self, subject: Subject, p: _Prepared, text: Optional[str], usage: dict) -> AskResult:
+        tc = time.perf_counter()
         refusal = p.refusal
         citations: list[dict] = []
         answer = REFUSAL
@@ -147,6 +158,7 @@ class Answerer:
                     answer = mask_pii(answer)                                 # L6.6
         warnings = [f"{c['title']} (rev {c['revision']}) was due for review on {c['review_due']}."
                     for c in {c["doc_id"]: c for c in citations}.values() if c["review_overdue"]]   # L5.4
+        p.timings["cite_check"] = (time.perf_counter() - tc) * 1000
         p.timings["total"] = (time.perf_counter() - p.t0) * 1000
         res = AskResult(p.request_id, answer, refusal is not None, refusal, citations, self.s.prompt_version,
                         self.generator.model, self.content.get_kv("index_build_id"), p.epoch, p.timings, usage,
@@ -159,6 +171,10 @@ class Answerer:
                                     "prompt_version": res.prompt_version, "model": res.model,
                                     "index_build_id": res.index_build_id, "policy_epoch": res.policy_epoch,
                                     "reranker": res.reranker, "injection_redactions": p.redacted})
+        if self.observer is not None:
+            faith = None if res.refused else faithfulness(
+                res.answer, self.content.get_texts([c["chunk_id"] for c in citations]))
+            self.observer.record(subject, p, res, p.start_ns, faith)
         return res
 
     # --------------------------------------------------------------------------------- public

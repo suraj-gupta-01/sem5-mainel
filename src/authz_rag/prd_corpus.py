@@ -66,8 +66,9 @@ Revision 3, effective 10 Oct 2026, owner: F3 engineering; shared with F1 enginee
 def seed_prd(sys_, everywhere: bool = False) -> list[PrdDoc]:
     """Register tenants, users and the 3 documents, then ingest them through the structured path.
     ``everywhere`` also loads the baselines B1-B3 (for side-by-side attack runs)."""
-    from .demo import seed
+    from .demo import register_canaries, seed
     seed(sys_, docs=[])                                     # tenants + users only
+    register_canaries(sys_, {d.canary: d.doc_id for d in DOCS})
     for d in DOCS:
         sys_.registry.register_document(d.doc_id, d.tenant, d.classification, d.acl)
         res = sys_.ingestor.ingest_parsed(d.doc_id, d.parsed(), d.tenant, revision=d.revision)

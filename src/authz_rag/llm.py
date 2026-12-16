@@ -77,6 +77,17 @@ def _content_words(s: str) -> set[str]:
     return {w.strip(".-") for w in _WORD.findall(s.lower())} - _STOP - {""}
 
 
+def faithfulness(answer: str, sources: dict[str, str]) -> float:
+    """Lexical proxy for RAGAS faithfulness: share of the answer's content words (citation tags
+    removed) that occur in the cited chunks. It cannot see paraphrase, so a real-LLM run needs an
+    LLM judge as well (NOT_DONE)."""
+    words = _content_words(re.sub(r"\[[^\]]+\]", " ", answer))
+    if not words:
+        return 1.0
+    support = set().union(*(_content_words(t) for t in sources.values())) if sources else set()
+    return len(words & support) / len(words)
+
+
 class StubGenerator:
     """Extractive and deterministic: returns the excerpt sentence that best covers the question's
     content words, cited; NOT_FOUND when no sentence covers at least half of them."""

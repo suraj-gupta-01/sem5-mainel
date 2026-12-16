@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .config import Settings
 from .demo import USERS, make_corpus, seed
-from .llm import _content_words
+from .llm import _content_words, faithfulness  # noqa: F401 (re-exported for tests)
 from .prd_corpus import DOCS, seed_prd
 from .system import System, build_system
 
@@ -107,17 +107,6 @@ def run(sys_: System, questions: list[dict], k: int = 5) -> dict:
                      "index_build_id": sys_.content.get_kv("index_build_id")},
         "rows": rows,
     }
-
-
-def faithfulness(answer: str, sources: dict[str, str]) -> float:
-    """Lexical proxy for RAGAS faithfulness: share of the answer's content words (citation tags
-    removed) that occur in the cited chunks. 1.0 = every claim word is grounded; it cannot see
-    paraphrase, so an LLM judge (``--judge``) should confirm it when a key is available."""
-    words = _content_words(re.sub(r"\[[^\]]+\]", " ", answer))
-    if not words:
-        return 1.0
-    support = set().union(*(_content_words(t) for t in sources.values())) if sources else set()
-    return len(words & support) / len(words)
 
 
 def seed_corpus(sys_: System, corpus: str) -> None:

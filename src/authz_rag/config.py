@@ -36,6 +36,15 @@ class Settings:
     rerank_pool: int = 20                # authorized chunks handed to the reranker
     authority_weight: float = 0.1        # source-authority feature added to the rerank score (L5.5)
 
+    # observability (L7)
+    otlp_endpoint: str = ""                        # e.g. http://jaeger:4318/v1/traces; empty = no export
+    llm_cost_in_inr_per_1k: float = 0.0            # per 1k prompt tokens; 0 for local models
+    llm_cost_out_inr_per_1k: float = 0.0
+
+    # ledger (PRD section 7): "none" | "hashchain" | "fabric"
+    ledger: str = "none"
+    ledger_url: str = "http://localhost:8801"      # Fabric gateway service (ledger/fabric/gateway)
+
     # governance (L2.4)
     near_dup_jaccard: float = 0.9
 
@@ -71,3 +80,35 @@ class Settings:
             self.staleness_ms = 0
         if self.k < 1 or self.overfetch < 1:
             raise ValueError("k and overfetch must be >= 1")
+
+
+def settings_from_env(environ=None) -> Settings:
+    """Build Settings from ``AUTHZ_RAG_<FIELD>`` variables. ``AUTHZ_RAG_<FIELD>_FILE`` reads the value
+    from a file instead (Docker/Kubernetes secrets, a secrets-manager agent's mounted file), so keys
+    never sit in the environment or the compose file (L6.3)."""
+    import os
+    from dataclasses import fields
+    env = os.environ if environ is None else environ
+    kw = {}
+    defaults = Settings()
+    for f in fields(Settings):
+        key = f"AUTHZ_RAG_{f.name.upper()}"
+        if key + "_FILE" in env:
+            with open(env[key + "_FILE"], "rb") as fh:
+                raw = fh.read().strip()
+        elif key in env:
+            raw = env[key].encode()
+        else:
+            continue
+        cur = getattr(defaults, f.name)
+        if isinstance(cur, bytes):
+            kw[f.name] = raw
+        elif isinstance(cur, bool):
+            kw[f.name] = raw.decode().lower() in ("1", "true", "yes", "on")
+        elif isinstance(cur, int):
+            kw[f.name] = int(raw)
+        elif isinstance(cur, float):
+            kw[f.name] = float(raw)
+        else:
+            kw[f.name] = raw.decode()
+    return Settings(**kw)

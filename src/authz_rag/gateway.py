@@ -174,7 +174,9 @@ class IntegrityGateway:
         timings = {k_: v * 1000 for k_, v in timings.items()}
         timings["total"] = (time.perf_counter() - t["start"]) * 1000
         res = QueryResult(chunks, dict(denied), epoch, timings, rid,
-                          [(h.chunk_id, h.doc_id, decisions[i]) for i, (h, _, _) in enumerate(hints)])
+                          [(h.chunk_id, h.doc_id, decisions[i]) for i, (h, _, _) in enumerate(hints)],
+                          len(hints) - len(todo) if self.s.decision_cache else 0,
+                          len(todo) if self.s.decision_cache else 0)
         if record:
             self._audit(rid, subject, res, epoch)
         return res

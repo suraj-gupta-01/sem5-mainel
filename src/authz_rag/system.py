@@ -12,7 +12,9 @@ from .gateway import IntegrityGateway
 from .index import VectorIndex
 from .ingestion import Ingestor
 from .llm import Generator, get_generator
-from .quarantine import PolicyService, QuarantineManager, Reconciler
+from .ledger import HashChainLedger, Keyring, LedgerService
+from .quarantine import LedgerReconciler, PolicyService, QuarantineManager, Reconciler
+from .obs import Observer
 from .rag import Answerer
 from .rerank import get_reranker
 from .registry import PolicyRegistry
@@ -39,6 +41,8 @@ class System:
     b2: B2PerTenant
     b3: B3NaivePostCheck
     answerer: Answerer
+    ledger: Optional[LedgerService] = None
+    ledger_reconciler: Optional[LedgerReconciler] = None
 
     def systems(self) -> dict:
         return {"P": self.gateway, "B1": self.b1, "B2": self.b2, "B3": self.b3}
@@ -57,17 +61,39 @@ def build_system(s: Optional[Settings] = None, *, b3_ttl_s: float = 30.0, b3_on_
     qm = QuarantineManager(s, registry, content, index, embedder, signer, audit)
     kw = dict(chunk_words=s.chunk_words, overlap=s.chunk_overlap, k=s.k)
     gateway = IntegrityGateway(s, registry, content, index, embedder, signer.verifier(), audit, qm)
+    ledger = None
+    if s.ledger != "none":
+        if s.ledger == "hashchain":
+            adapter = HashChainLedger(db)
+        elif s.ledger == "fabric":
+            from .fabric_ledger import FabricLedger
+            adapter = FabricLedger(s.ledger_url)
+        else:
+            raise ValueError(f"unknown ledger {s.ledger!r}")
+        ledger = LedgerService(db, registry, content, adapter, Keyring(s.signing_seed), audit)
+    qm.ledger = ledger
+    ingestor = Ingestor(s, registry, content, index, embedder, signer, audit, qm)
+    ingestor.ledger = ledger
+    policy = PolicyService(registry, qm, sync_refresh=sync_refresh, ledger=ledger)
+    ledger_reconciler = LedgerReconciler(registry, ledger, qm, audit) if ledger else None
+    if ledger_reconciler is not None:
+        policy.ledger_check = ledger_reconciler.run
+        ledger.on_conflict = lambda d: ledger_reconciler.run([d])   # quarantines with Reason.LEDGER
+    answerer = Answerer(s, gateway, content, generator or get_generator(s), audit, get_reranker(s.reranker),
+                        registry.pii_mode)
+    answerer.observer = Observer(s, registry, content, audit)
     return System(
         settings=s, db=db, registry=registry, content=content, audit=audit, index=index, embedder=embedder,
         signer=signer, quarantine=qm,
-        ingestor=Ingestor(s, registry, content, index, embedder, signer, audit, qm),
+        ingestor=ingestor,
         gateway=gateway,
-        policy=PolicyService(registry, qm, sync_refresh=sync_refresh),
+        policy=policy,
         reconciler=Reconciler(s, registry, index, signer.verifier(), qm),
         b1=B1SharedFilter(index, embedder, **kw),
         b2=B2PerTenant(index, embedder, **kw),
         b3=B3NaivePostCheck(index, embedder, registry, audit, ttl_s=b3_ttl_s, on_error=b3_on_error,
                             overfetch=s.overfetch, **kw),
-        answerer=Answerer(s, gateway, content, generator or get_generator(s), audit, get_reranker(s.reranker),
-                          registry.pii_mode),
+        answerer=answerer,
+        ledger=ledger,
+        ledger_reconciler=ledger_reconciler,
     )

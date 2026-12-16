@@ -18,6 +18,9 @@ dependencies = [
   "pypdf>=4",
   "python-docx>=1.1",
   "openpyxl>=3.1",
+  "prometheus-client>=0.20",
+  "opentelemetry-sdk>=1.25",
+  "opentelemetry-exporter-otlp-proto-http>=1.25",
 ]
 
 [project.optional-dependencies]

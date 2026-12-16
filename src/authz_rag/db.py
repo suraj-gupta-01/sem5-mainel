@@ -116,6 +116,15 @@ CREATE TABLE IF NOT EXISTS tenant_policy (
   tenant_id TEXT PRIMARY KEY,
   pii_mode  TEXT NOT NULL DEFAULT 'mask' CHECK (pii_mode IN ('mask', 'block', 'off'))
 );
+CREATE TABLE IF NOT EXISTS feedback (
+  id          INTEGER PRIMARY KEY,
+  request_id  TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  rating      TEXT NOT NULL CHECK (rating IN ('up', 'down')),
+  correction  TEXT,
+  created_at  REAL NOT NULL,
+  reviewed    INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS kv (
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL

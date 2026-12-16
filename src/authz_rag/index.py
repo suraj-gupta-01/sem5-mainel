@@ -23,18 +23,45 @@ class VectorIndex:
 
     @classmethod
     def local(cls, location: str, dim: int) -> "VectorIndex":
-        client = QdrantClient(location=":memory:") if location == ":memory:" else QdrantClient(path=location)
+        if location == ":memory:":
+            client = QdrantClient(location=":memory:")
+        elif location.startswith(("http://", "https://")):
+            client = QdrantClient(url=location)                       # Qdrant server (staging, prod)
+        else:
+            client = QdrantClient(path=location)
         return cls(client, dim)
 
     def ensure(self, collection: str) -> None:
+        """Queries and writes go through ``collection`` as an alias over a physical build collection,
+        so an index rebuild can be swapped in (and rolled back) atomically (L3.4)."""
         if not self.client.collection_exists(collection):
-            self.client.create_collection(
-                collection, vectors_config={DENSE: qm.VectorParams(size=self.dim, distance=qm.Distance.COSINE)},
-                sparse_vectors_config={SPARSE: qm.SparseVectorParams(modifier=qm.Modifier.IDF)})
-            with warnings.catch_warnings():  # local mode ignores payload indexes; server mode uses them
-                warnings.simplefilter("ignore")
-                self.client.create_payload_index(collection, "tenant_id", qm.PayloadSchemaType.KEYWORD)
-                self.client.create_payload_index(collection, "doc_id", qm.PayloadSchemaType.KEYWORD)
+            self.create_physical(f"{collection}__0")
+            self.switch_alias(collection, f"{collection}__0")
+
+    def create_physical(self, name: str) -> None:
+        self.client.create_collection(
+            name, vectors_config={DENSE: qm.VectorParams(size=self.dim, distance=qm.Distance.COSINE)},
+            sparse_vectors_config={SPARSE: qm.SparseVectorParams(modifier=qm.Modifier.IDF)})
+        with warnings.catch_warnings():  # local mode ignores payload indexes; server mode uses them
+            warnings.simplefilter("ignore")
+            self.client.create_payload_index(name, "tenant_id", qm.PayloadSchemaType.KEYWORD)
+            self.client.create_payload_index(name, "doc_id", qm.PayloadSchemaType.KEYWORD)
+
+    def alias_target(self, alias: str) -> Optional[str]:
+        return next((a.collection_name for a in self.client.get_aliases().aliases if a.alias_name == alias), None)
+
+    def switch_alias(self, alias: str, target: str) -> None:
+        ops = []
+        if self.alias_target(alias) is not None:
+            ops.append(qm.DeleteAliasOperation(delete_alias=qm.DeleteAlias(alias_name=alias)))
+        ops.append(qm.CreateAliasOperation(create_alias=qm.CreateAlias(collection_name=target, alias_name=alias)))
+        self.client.update_collection_aliases(change_aliases_operations=ops)   # one atomic request
+
+    def count(self, collection: str) -> int:
+        return self.client.count(collection, exact=True).count
+
+    def drop(self, collection: str) -> None:
+        self.client.delete_collection(collection)
 
     def upsert(self, collection: str, items: Iterable[tuple[str, list[float], dict]],
                sparse: Optional[list[qm.SparseVector]] = None) -> None:

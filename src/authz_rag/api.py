@@ -7,15 +7,19 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Callable, Optional
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import JSONResponse, Response, StreamingResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
+from . import obs
 from .auth import verify_token
 from .engine import acl_permits
+from .ledger import EndorsementError, LedgerConflict, LedgerPending, LedgerUnavailable
 from .models import AclEntry, AuthzUnavailable, Subject
 from .parsing import ParseError, parse_bytes
 from .registry import RegistryError
@@ -25,6 +29,12 @@ from .system import System
 class QueryIn(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     k: Optional[int] = Field(default=None, ge=1, le=50)
+
+
+class FeedbackIn(BaseModel):
+    request_id: str = Field(min_length=8, max_length=64)
+    rating: str = Field(pattern="^(up|down)$")
+    correction: Optional[str] = Field(default=None, max_length=4000)
 
 
 class AskIn(BaseModel):
@@ -73,6 +83,15 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["*"],
                        allow_headers=["Authorization", "Content-Type"])
 
+    @app.middleware("http")
+    async def metrics_mw(request, call_next):
+        t = time.perf_counter()
+        response = await call_next(request)
+        route = getattr(request.scope.get("route"), "path", "unmatched")    # template, not raw path
+        obs.REQUESTS.labels(route, str(response.status_code)).inc()
+        obs.LATENCY.labels(route).observe(time.perf_counter() - t)
+        return response
+
     def subject(authorization: str = Header(default="")) -> Subject:
         if not authorization.startswith("Bearer "):
             raise HTTPException(401, "missing bearer token")
@@ -97,6 +116,13 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
     def policy_call(fn, *args):
         try:
             return fn(*args)
+        except LedgerPending as e:
+            # PRD rule 4: access-granting changes wait for the ledger; the caller is told it is queued.
+            raise HTTPException(202, f"queued: {e}")
+        except EndorsementError as e:
+            raise HTTPException(422, f"ledger endorsement: {e}")
+        except LedgerConflict as e:
+            raise HTTPException(409, f"ledger conflict: {e}; document quarantined for review")
         except KeyError:
             raise HTTPException(404, "unknown document")
         except ValueError as e:
@@ -210,16 +236,66 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
                                "acl": [{"principal_type": e.principal_type, "principal_id": e.principal_id}
                                        for e in d.acl]} for d in sorted(docs, key=lambda x: x.doc_id)]}
 
+    @app.get("/v1/ledger/verify/{doc_id}")
+    def ledger_verify(doc_id: str, s: Subject = Depends(subject)):
+        """Ledger history and whether registry, content hash and ACL hash agree (PRD section 7).
+        Readers of the document, the owner's admin and the platform may verify; others get 404."""
+        if h.sys.ledger is None:
+            raise HTTPException(404, "no ledger configured")
+        if s.role != "platform_admin":
+            try:
+                rec = h.sys.registry.get_policies([doc_id]).get(doc_id)
+            except RegistryError:
+                raise HTTPException(503, "AUTHZ_UNAVAILABLE")
+            owner_admin = rec is not None and s.role == "admin" and s.tenant_id == rec.owner_tenant
+            if not owner_admin:
+                readable(s, doc_id)
+        try:
+            return h.sys.ledger.verify(doc_id)
+        except LedgerUnavailable:
+            raise HTTPException(503, "LEDGER_UNAVAILABLE")
+
+    @app.get("/v1/ledger/root/{day}")
+    def ledger_root(day: str, s: Subject = Depends(subject)):
+        """Daily Merkle root of the hash-chain ledger, for publishing outside the platform."""
+        root = getattr(h.sys.ledger.ledger, "merkle_root", None) if h.sys.ledger else None
+        if root is None:
+            raise HTTPException(404, "no hash-chain ledger")
+        return {"day": day, "merkle_root": root(day)}
+
+    @app.post("/v1/index/rebuild")
+    def index_rebuild(s: Subject = Depends(subject)):
+        """Build a fresh index from the trusted stores and swap the serving alias to it (L3.4)."""
+        require_platform(s)
+        from .bluegreen import rebuild_and_swap
+        return rebuild_and_swap(h.sys)
+
+    @app.post("/v1/index/rollback")
+    def index_rollback(s: Subject = Depends(subject)):
+        require_platform(s)
+        from .bluegreen import rollback
+        return rollback(h.sys)
+
+    @app.post("/v1/ledger/reconcile")
+    def ledger_reconcile(s: Subject = Depends(subject)):
+        require_platform(s)
+        if h.sys.ledger_reconciler is None:
+            raise HTTPException(404, "no ledger configured")
+        return h.sys.ledger_reconciler.run()
+
+    @app.post("/v1/policy/grant")
     @app.post("/policy/grant")
     def grant(body: AclIn, s: Subject = Depends(subject)):
         require_admin_for(s, body.doc_id)
         return {"epoch": policy_call(h.sys.policy.grant, body.doc_id, AclEntry(body.principal_type, body.principal_id))}
 
+    @app.post("/v1/policy/revoke")
     @app.post("/policy/revoke")
     def revoke(body: AclIn, s: Subject = Depends(subject)):
         require_admin_for(s, body.doc_id)
         return {"epoch": policy_call(h.sys.policy.revoke, body.doc_id, AclEntry(body.principal_type, body.principal_id))}
 
+    @app.post("/v1/policy/reassign")
     @app.post("/policy/reassign")
     def reassign(body: ReassignIn, s: Subject = Depends(subject)):
         require_platform(s)
@@ -244,6 +320,26 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
         except RegistryError:
             raise HTTPException(503, "AUTHZ_UNAVAILABLE")
         return rep.__dict__
+
+    @app.get("/metrics")
+    def metrics():
+        """Prometheus scrape endpoint (L7.3). Counts, latencies and versions only; never text."""
+        h.sys.answerer.observer.refresh_gauges()
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+    @app.post("/v1/feedback")
+    def feedback(body: FeedbackIn, s: Subject = Depends(subject)):
+        """Thumbs and corrections for the caller's own answers; they feed a review queue (L8.5)."""
+        own = h.sys.db.query("SELECT 1 FROM audit_events WHERE kind = 'answer' AND "
+                             "json_extract(payload, '$.request_id') = ? AND json_extract(payload, '$.user_id') = ?",
+                             (body.request_id, s.user_id))
+        if not own:
+            raise HTTPException(404, "unknown request")
+        h.sys.db.execute("INSERT INTO feedback (request_id, user_id, rating, correction, created_at)"
+                         " VALUES (?, ?, ?, ?, ?)", (body.request_id, s.user_id, body.rating, body.correction,
+                                                    time.time()))
+        obs.FEEDBACK.labels(body.rating).inc()
+        return {"ok": True}
 
     @app.get("/health")
     def health():
@@ -271,3 +367,26 @@ def _seeded() -> System:
 def dev_app() -> FastAPI:
     """`uvicorn authz_rag.api:dev_app --factory` : in-memory demo with seeded corpus + /dev endpoints."""
     return create_app(_seeded(), dev=True, factory=_seeded)
+
+
+def app_from_env() -> FastAPI:
+    """`uvicorn authz_rag.api:app_from_env --factory` for containers: Settings from AUTHZ_RAG_* variables,
+    traces exported when AUTHZ_RAG_OTLP_ENDPOINT is set, demo data only when AUTHZ_RAG_SEED=demo."""
+    import logging
+    from .config import settings_from_env
+    from .system import build_system
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    s = settings_from_env()
+    obs.setup_tracing(otlp_endpoint=s.otlp_endpoint or None)
+    sys_ = build_system(s)
+    if os.environ.get("AUTHZ_RAG_SEED") == "demo" and not sys_.registry.list_documents():
+        from .demo import seed
+        from .prd_corpus import seed_prd
+        seed(sys_, everywhere=False)
+        seed_prd(sys_)
+        if sys_.ledger is not None:
+            try:
+                sys_.ledger.backfill()
+            except Exception as e:                 # ledger may be down; the reconciler anchors later
+                logging.getLogger(__name__).warning("ledger backfill deferred: %s", type(e).__name__)
+    return create_app(sys_, dev=s.env == "dev")

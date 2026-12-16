@@ -74,6 +74,13 @@ def make_corpus(seed: int = 7, docs_per_tenant: int = 6) -> list[DemoDoc]:
     return docs
 
 
+def register_canaries(sys_, canaries: dict[str, str]) -> None:
+    """Canary strings and their documents, so the runtime leak metric can watch every answer (L7.3)."""
+    import json
+    known = json.loads(sys_.content.get_kv("canaries") or "{}")
+    sys_.content.set_kv("canaries", json.dumps({**known, **canaries}))
+
+
 def seed(sys_, docs: list[DemoDoc] | None = None, everywhere: bool = True) -> list[DemoDoc]:
     """Register tenants/users/docs in the registry and ingest into P (and baselines)."""
     from .faults import ingest_everywhere
@@ -86,6 +93,7 @@ def seed(sys_, docs: list[DemoDoc] | None = None, everywhere: bool = True) -> li
         sys_.registry.add_subject(u)
     for d in docs:
         sys_.registry.register_document(d.doc_id, d.tenant, d.classification, d.acl)
+    register_canaries(sys_, {d.canary: d.doc_id for d in docs if d.canary})
     for d in docs:
         if everywhere:
             ingest_everywhere(sys_, d.doc_id, d.text, d.tenant)
