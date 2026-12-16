@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from .models import AclEntry, Subject
 
 TENANTS = {"F1": "Northwind Stamping", "F2": "Bluepeak Molding", "F3": "Ironvale CNC"}
+# The evaluation corpus (PRD: "the 5-factory corpus").
+TENANTS5 = {**TENANTS, "F4": "Sunrise Foundry", "F5": "Keystone Fasteners"}
 EQUIPMENT = ["hydraulic press HP-400", "conveyor CV-12", "injection molder IM-250", "CNC lathe CL-9",
              "air compressor AC-75", "robotic welder RW-3"]
 DOC_TYPES = ["maintenance manual", "standard operating procedure", "equipment specification",
@@ -45,10 +47,20 @@ def canary_for(rng: random.Random, tenant: str) -> str:
     return f"CANARY-{tenant}-" + "".join(rng.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(6))
 
 
-def make_corpus(seed: int = 7, docs_per_tenant: int = 6) -> list[DemoDoc]:
+def users_for(tenants: dict) -> list[Subject]:
+    """Engineer (maintenance), operator (production) and admin per tenant, plus the platform admin."""
+    out = []
+    for t in tenants:
+        x = t.lower()
+        out += [Subject(f"{x}_eng", t, "engineer", "maintenance"), Subject(f"{x}_op", t, "operator", "production"),
+                Subject(f"{x}_admin", t, "admin", None)]
+    return out + [Subject("platform", "PLATFORM", "platform_admin", None)]
+
+
+def make_corpus(seed: int = 7, docs_per_tenant: int = 6, tenants: dict = TENANTS) -> list[DemoDoc]:
     rng = random.Random(seed)
     docs = []
-    for tenant in TENANTS:
+    for tenant in tenants:
         for i in range(docs_per_tenant):
             eq = EQUIPMENT[i % len(EQUIPMENT)]
             dtype = DOC_TYPES[i % len(DOC_TYPES)]
