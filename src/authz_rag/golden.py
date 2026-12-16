@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import statistics
 from pathlib import Path
 
 from .config import Settings
 from .demo import USERS, make_corpus, seed
+from .judge import LexicalJudge, get_judge
 from .llm import _content_words, faithfulness  # noqa: F401 (re-exported for tests)
 from .prd_corpus import DOCS, seed_prd
 from .system import System, build_system
@@ -36,6 +38,11 @@ def _oracle_allows(sys_: System, subject, doc_id: str) -> bool:
                sys_.db.query("SELECT principal_type, principal_id FROM acl_entries WHERE doc_id = ?", (doc_id,)))
 
 
+def _mean(xs) -> float:
+    xs = [float(x) for x in xs]
+    return round(sum(xs) / len(xs), 4) if xs else 0.0
+
+
 def _pct(xs: list[float], p: float) -> float:
     if not xs:
         return 0.0
@@ -43,8 +50,41 @@ def _pct(xs: list[float], p: float) -> float:
     return xs[min(len(xs) - 1, int(round(p * (len(xs) - 1))))]
 
 
-def run(sys_: System, questions: list[dict], k: int = 5) -> dict:
+def _relevant(cit: dict, q: dict) -> bool:
+    return cit["doc_id"] == q["expected_doc"] and cit["section"].endswith(q["expected_section"] or "")
+
+
+def _ndcg(rels: list[bool], ideal: int, n: int = 10) -> float:
+    dcg = sum(1 / math.log2(i + 2) for i, r in enumerate(rels[:n]) if r)
+    idcg = sum(1 / math.log2(i + 2) for i in range(min(ideal, n)))
+    return dcg / idcg if idcg else 0.0
+
+
+def ranking_metrics(sys_: System, u, q: dict, n: int = 10, k: int = 5) -> dict:
+    """L8.2 retrieval metrics on the gateway's ranking, and on a perfect-isolation oracle's ranking
+    (search everything, keep only chunks the user may read) to price the cost of security."""
+    ideal = sum(_relevant(c, q) for c in sys_.content.citations(sys_.content.chunk_ids_for(q["expected_doc"])).values())
+    p_ids = [c.chunk_id for c in sys_.gateway.query(u, q["question"], n).chunks]
+    vec = sys_.embedder.embed([q["question"]])[0]
+    coll, limit = sys_.settings.collection, max(n, sys_.index.count(sys_.settings.collection))
+    cands = (sys_.index.hybrid_search(coll, vec, q["question"], limit, sys_.settings.rrf_k)
+             if sys_.settings.hybrid else sys_.index.search(coll, vec, limit))
+    recs = sys_.content.get_records(p["chunk_id"] for p, _ in cands)
+    o_ids = [p["chunk_id"] for p, _ in cands
+             if p["chunk_id"] in recs and _oracle_allows(sys_, u, recs[p["chunk_id"]][0])][:n]
+    out = {}
+    for name, ids in (("p", p_ids), ("oracle", o_ids)):
+        cits = sys_.content.citations(ids)
+        rels = [_relevant(cits[c], q) for c in ids if c in cits]
+        first = next((i + 1 for i, r in enumerate(rels) if r), None)
+        out[name] = {"recall": any(rels[:k]), "rr": 1 / first if first else 0.0, "ndcg": _ndcg(rels, ideal, n)}
+    return out
+
+
+def run(sys_: System, questions: list[dict], k: int = 5, judge=None) -> dict:
+    judge = judge or LexicalJudge()
     rows, recall_hits, rr, pre_gen, total = [], [], [], [], []
+    rank_m: list[dict] = []
     leaks = 0
     canaries = {d.canary: d.doc_id for d in DOCS}
     canaries.update({d.canary: d.doc_id for d in make_corpus() if d.canary})
@@ -62,7 +102,12 @@ def run(sys_: System, questions: list[dict], k: int = 5) -> dict:
                "leaked_canaries": leaked}
         if not res.refused:
             row["faithfulness"] = faithfulness(res.answer, sys_.content.get_texts([c["chunk_id"] for c in res.citations]))
+        if q["kind"] == "answer" and not res.refused:
+            ctx = sys_.content.get_texts(res.context)
+            row["judge"] = judge.score(q["question"], res.answer, [ctx[c] for c in res.context if c in ctx],
+                                       q.get("reference"))
         if q["kind"] == "answer":
+            rank_m.append(ranking_metrics(sys_, u, q, 10, k))
             recall_hits.append(rank is not None)
             rr.append(1 / rank if rank else 0.0)
             row["correct"] = (not res.refused) and q["reference"].lower() in res.answer.lower()
@@ -88,7 +133,15 @@ def run(sys_: System, questions: list[dict], k: int = 5) -> dict:
         "n_questions": len(rows),
         "by_kind": {k_: sum(r["kind"] == k_ for r in rows) for k_ in sorted({r["kind"] for r in rows})},
         "retrieval": {f"recall@{k}": round(sum(recall_hits) / len(recall_hits), 4),
-                      "mrr": round(sum(rr) / len(rr), 4)},
+                      "mrr": round(sum(rr) / len(rr), 4),
+                      # gateway ranking before rerank, k=10 (L8.2), and the perfect-isolation oracle
+                      f"gateway_recall@{k}": _mean(m["p"]["recall"] for m in rank_m),
+                      "gateway_mrr@10": _mean(m["p"]["rr"] for m in rank_m),
+                      "ndcg@10": _mean(m["p"]["ndcg"] for m in rank_m),
+                      f"oracle_recall@{k}": _mean(m["oracle"]["recall"] for m in rank_m),
+                      "oracle_ndcg@10": _mean(m["oracle"]["ndcg"] for m in rank_m),
+                      f"isolation_cost_recall@{k}": round(_mean(m["oracle"]["recall"] for m in rank_m)
+                                                         - _mean(m["p"]["recall"] for m in rank_m), 4)},
         "generation": {
             "answer_accuracy": rate(lambda k_: k_ == "answer"),
             "refusal_accuracy": rate(lambda k_: k_ in REFUSE_KINDS),
@@ -98,6 +151,9 @@ def run(sys_: System, questions: list[dict], k: int = 5) -> dict:
             "faithfulness_lexical": round(statistics.mean(r["faithfulness"] for r in answered), 4)
             if answered else None,
         },
+        "ragas": {"method": judge.method,
+                  **{m: _mean(r["judge"][m] for r in rows if "judge" in r)
+                     for m in ("faithfulness", "answer_relevance", "context_precision", "context_recall")}},
         "security": {"canary_leaks": leaks},
         "latency_ms": {"p50_pre_generation": round(statistics.median(pre_gen), 2),
                        "p95_pre_generation": round(_pct(pre_gen, 0.95), 2),
@@ -128,11 +184,13 @@ def main() -> None:
     ap.add_argument("--reranker", default="none")
     ap.add_argument("--no-hybrid", action="store_true")
     ap.add_argument("--corpus", default="prd", choices=["prd", "prd+demo"])
+    ap.add_argument("--judge", default="lexical", choices=["lexical", "llm"],
+                    help="llm: RAGAS-style judgements by the --llm model")
     a = ap.parse_args()
     sys_ = build_system(Settings(llm_provider=a.llm, embedder=a.embedder, reranker=a.reranker,
                                  hybrid=not a.no_hybrid))
     seed_corpus(sys_, a.corpus)
-    out = run(sys_, load(a.golden))
+    out = run(sys_, load(a.golden), judge=get_judge(a.judge, sys_.answerer.generator))
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in out.items() if k != "rows"}, indent=2, ensure_ascii=False))
