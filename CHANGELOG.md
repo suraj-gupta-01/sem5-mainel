@@ -2,7 +2,32 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com); commits follow Conventional Commits.
 
-## [Unreleased] — Phase 3: ledger and operations (L7)
+## [Unreleased] — Phase 4: evaluation and continuous improvement (L8)
+
+### Added
+- Security evaluation (L8.3, `security_eval.py`): fault plans F1-F5 at 1%, 5% and 10% of a seeded
+  5-factory corpus (120 documents, 60 with canaries), the same corruption and queries for P, B1, B2,
+  B3 and a fail-open B3; leaks judged by the independent oracle and canaries; rule-of-three and
+  Clopper-Pearson 95% bounds; F7 (registry edited outside the API) with and without the ledger reconciler.
+- Ablations of P (HMAC, late binding, auto-quarantine, decision cache, strong vs bounded T in
+  {0, 100, 1000} ms) and measured revocation latency for P and B3.
+- Golden set v2 (L8.1): 154 questions, 24% unanswerable (`eval/make_golden_v2.py`).
+- Retrieval metrics (L8.2): nDCG@10 and MRR@10 on the gateway ranking, a perfect-isolation oracle
+  ranking, and the utility cost of security (oracle recall@5 minus P recall@5).
+- Generation metrics in the RAGAS style (`judge.py`): faithfulness, answer relevance, context precision
+  and recall, by an LLM judge (`--judge llm`) or labelled lexical proxies offline.
+- F6 prompt-injection results in the same report.
+- One-command study (L8.6): `python -m authz_rag.experiment --config eval/experiment.toml`; manifest with
+  seed, config hash, corpus snapshot hash, golden-set hash, git commit.
+- Gates (L8.4): `eval/gates.toml` (P leaks, injection success, recall floor and 2-point regression
+  against `results/release`, refusal accuracy, valid citations, LLM-judged faithfulness, p95 latency,
+  ledger reconciliation) and a CI job that also enforces 85% line coverage on the security core.
+- Review queue (L8.5): users may attach their question to feedback; their tenant admin reviews it
+  (`/v1/feedback/queue`, `/v1/feedback/{id}/review`); accepted items become golden questions
+  (`/v1/golden/candidates`) only for documents the asker may read. The platform operator sees no tenant text.
+- Paper draft with results (`docs/paper/draft.md`).
+
+## [Phase 3] — ledger and operations (L7)
 
 ### Added
 - Ownership ledger (PRD section 7, L5.6): `LedgerAdapter` with `anchor`, `history`, `verify`; hash-chain

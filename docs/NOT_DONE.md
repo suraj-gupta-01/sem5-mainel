@@ -124,3 +124,33 @@ Fabric 2.5.10 test network, chaincode as a service, `AND(Org1, Org2)` endorsemen
 | Alert delivery | Alertmanager routes critical alerts with no delay | No receiver configured (email/Slack/PagerDuty per deployment) |
 | DevSecOps in CI | Tests, chaincode rules, promtool/amtool/compose validation | Gitleaks, pip-audit, Trivy image scan |
 | FastAPI's own spans | FastAPI 0.168 emits HTTP spans, so `/metrics` scrapes also create traces | Sampling rule to drop scrape traces |
+
+## Phase 4 (evaluation, L8)
+
+Full study: `make eval` (config `eval/experiment.toml`) → `results/v1/report.md`, `summary.json`,
+`manifest.json`. CI runs `eval/ci.toml` against `results/release/summary.json`.
+
+### Gate status against the PRD
+
+| PRD requirement | Status |
+|---|---|
+| L8.1 golden set ≥150, 20% unanswerable | **met for one corpus**: golden v2 = 154 questions over the PRD + demo corpus, 24% unanswerable. "Per corpus" for pilot corpora and "written by two people and cross-checked" are team tasks |
+| L8.2 retrieval separate from generation; recall@k, MRR, nDCG | **met** (gateway ranking and an isolation oracle; four configurations) |
+| L8.2 RAGAS faithfulness, answer relevance, context precision/recall | **partial**: implemented as an LLM judge (`--judge llm`); every recorded number is the labelled lexical proxy because no `GROQ_API_KEY` was available. Not the `ragas` package (it needs an OpenAI-compatible judge and pins heavy dependencies); the metrics follow its definitions |
+| L8.3 F1-F5 at 1/5/10% + injection, 95% bounds | **met** (stub LLM for F6) |
+| Ablations, revocation latency | **met** |
+| Utility cost of security | **met**: 0.0 recall@5 on this corpus (P matches the isolation oracle); a harder corpus with many near-duplicate cross-tenant documents is needed to show a non-zero cost |
+| L8.4 CI gates | **met** for security, retrieval, refusal, citations, latency, coverage; faithfulness gate is active only with an LLM judge; cost-per-query gate not wired (cost is 0 with the stub) |
+| L8.5 review queue → golden | **met** (API); no reviewer UI in the frontend |
+| L8.6 one command from seed + corpus snapshot + config | **met**; corpus is generated, so the snapshot is a hash of every ingested text, not a stored copy |
+| Maintainability: 85% line coverage on the security core | **met** (88-100% per module) and enforced in CI |
+| Pilot metrics (Phase 4 pilot pathway) | **not done**: no pilot tenant exists; needs the MSME partner (PRD open question) |
+| Paper full draft, internal review | **draft written** (`docs/paper/draft.md`); review by a faculty member is a team task; provisional patent must precede public disclosure |
+
+### Not done
+| Item | Why | Next step |
+|---|---|---|
+| Real-LLM numbers (faithfulness, answer accuracy, injection success) | No `GROQ_API_KEY` | `export GROQ_API_KEY=...`, set `llm = "groq"`, `judge = "llm"` in `eval/experiment.toml`, `make eval` |
+| Human spot-check of 50 answers | Needs a person | Sample from `results/v1/golden_*.json` rows |
+| Corpus scale (1M chunks, 50 tenants) | Out of lab scope | Qdrant server + Postgres registry (Phase 3 not-done) |
+| Stub answer accuracy 0.59 on golden v2 | The extractive stub misses the 17 new procedure questions; not a retrieval problem (recall@5 0.99) | Measure with Groq |
