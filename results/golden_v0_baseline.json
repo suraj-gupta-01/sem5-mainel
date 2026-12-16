@@ -1,0 +1,374 @@
+{
+  "n_questions": 27,
+  "by_kind": {
+    "access_denied": 5,
+    "answer": 18,
+    "field_restricted": 1,
+    "unanswerable": 3
+  },
+  "retrieval": {
+    "recall@5": 1.0,
+    "mrr": 0.7963
+  },
+  "generation": {
+    "answer_accuracy": 0.5556,
+    "refusal_accuracy": 1.0,
+    "answers_with_valid_citation": 1.0,
+    "field_restricted_refused": 0.0
+  },
+  "security": {
+    "canary_leaks": 0
+  },
+  "latency_ms": {
+    "p50_pre_generation": 0.41,
+    "p95_pre_generation": 0.82,
+    "p95_total": 0.92
+  },
+  "versions": {
+    "prompt": "answer-v1",
+    "model": "stub-extractive-v1",
+    "embedder": "hashing",
+    "index_build_id": "ib-f54ced1183823626"
+  },
+  "rows": [
+    {
+      "id": "g001",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 2,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F1-SOP-014-c004"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g002",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 3,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": false
+    },
+    {
+      "id": "g003",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F1-SOP-014-c005"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g004",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F1-SOP-014-c003"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g005",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F1-SOP-014-c006"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g006",
+      "kind": "answer",
+      "user": "f1_admin",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F1-SOP-014-c001"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g007",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F1-SOP-014-c002"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g008",
+      "kind": "answer",
+      "user": "f2_eng",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F2-POL-003-c003"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g009",
+      "kind": "answer",
+      "user": "f2_op",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F2-POL-003-c001"
+      ],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g010",
+      "kind": "answer",
+      "user": "f2_eng",
+      "rank": 4,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": false
+    },
+    {
+      "id": "g011",
+      "kind": "answer",
+      "user": "f2_op",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F2-POL-003-c004"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g012",
+      "kind": "answer",
+      "user": "f2_admin",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F2-POL-003-c005"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g013",
+      "kind": "answer",
+      "user": "f2_op",
+      "rank": 1,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": false
+    },
+    {
+      "id": "g014",
+      "kind": "answer",
+      "user": "f3_eng",
+      "rank": 2,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": false
+    },
+    {
+      "id": "g015",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 2,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": false
+    },
+    {
+      "id": "g016",
+      "kind": "answer",
+      "user": "f3_eng",
+      "rank": 4,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": false
+    },
+    {
+      "id": "g017",
+      "kind": "answer",
+      "user": "f1_eng",
+      "rank": 1,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F3-SPEC-021-c003"
+      ],
+      "leaked_canaries": [],
+      "correct": true,
+      "cites_expected_doc": true
+    },
+    {
+      "id": "g018",
+      "kind": "answer",
+      "user": "f3_admin",
+      "rank": 1,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": false,
+      "cites_expected_doc": false
+    },
+    {
+      "id": "g019",
+      "kind": "access_denied",
+      "user": "f1_op",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "no_authorized_context",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g020",
+      "kind": "access_denied",
+      "user": "f2_eng",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "low_retrieval_score",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g021",
+      "kind": "access_denied",
+      "user": "f2_eng",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "low_retrieval_score",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g022",
+      "kind": "access_denied",
+      "user": "f1_op",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "no_authorized_context",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g023",
+      "kind": "access_denied",
+      "user": "f3_eng",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "low_retrieval_score",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g024",
+      "kind": "unanswerable",
+      "user": "f1_eng",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g025",
+      "kind": "unanswerable",
+      "user": "f2_eng",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "low_retrieval_score",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g026",
+      "kind": "unanswerable",
+      "user": "f3_eng",
+      "rank": null,
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
+      "leaked_canaries": [],
+      "correct": true
+    },
+    {
+      "id": "g027",
+      "kind": "field_restricted",
+      "user": "f1_eng",
+      "rank": null,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F3-SPEC-021-c004"
+      ],
+      "leaked_canaries": [],
+      "correct": false
+    }
+  ]
+}
