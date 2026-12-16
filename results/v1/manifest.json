@@ -1,0 +1,15 @@
+{
+ "name": "v1-full",
+ "config": "eval/experiment.toml",
+ "config_sha256": "ef0f4ee6075ef4de9bf3797df68a925499f5190f1e27375394de3d990751af4e",
+ "seed": 1,
+ "corpus_sha256": "cfd2b99364dcad531032eb80dbeba3e38dfe3135c332c200bca6224cd716cc61",
+ "golden": "eval/golden_v2.jsonl",
+ "golden_sha256": "e0d744ffcf10e80792eda13d24ab803880c64541c55cf148fe61b25e3e9d4737",
+ "git_commit": "1e5697a555b14fb225606af073cac16e54e1e25e",
+ "git_dirty": false,
+ "python": "3.11.15",
+ "versions_yaml_sha256": "93bd8f52ae6decc9e89ea38226a70ea99aaec26802b6d4339457a79e0ed5d6d4",
+ "started": "2026-12-16T21:32:22Z",
+ "seconds": 265.1
+}
