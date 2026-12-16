@@ -13,6 +13,7 @@ from .embeddings import Embedder
 from .engine import check_integrity
 from .hybrid import bm25_doc_vector
 from .index import VectorIndex
+from .obs import LEDGER_MISMATCH
 from .models import INTEGRITY_REASONS, AclEntry, Hint, PolicyRecord, Reason
 from .registry import PolicyRegistry, RegistryError
 from .signing import Signer, Verifier
@@ -44,6 +45,7 @@ class QuarantineManager:
         self.embedder, self.signer, self.audit = embedder, signer, audit
         self.reindex_queue: set[str] = set()
         self._lock = threading.Lock()
+        self.ledger = None                     # LedgerService, when a ledger is configured
 
     def quarantine(self, doc_id: str, reason: Reason, observed: dict, expected: dict,
                    policy: Optional[PolicyRecord]) -> None:
@@ -51,23 +53,26 @@ class QuarantineManager:
                                         policy.policy_version if policy else None)
         if policy is not None and policy.status == "active":
             self.registry.set_status(doc_id, "quarantined")
+            if self.ledger is not None and reason != Reason.LEDGER:
+                self.ledger.after(doc_id, "quarantine")
         self.audit.event("quarantine", {"doc_id": doc_id, "reason": reason.value})
 
     def flag_reindex(self, doc_id: str) -> None:
         with self._lock:
             self.reindex_queue.add(doc_id)
 
-    def rebuild_doc(self, rec: PolicyRecord) -> int:
+    def rebuild_doc(self, rec: PolicyRecord, collection: Optional[str] = None) -> int:
         """Re-embed the doc's chunks from the content store and upsert registry-derived hints."""
+        collection = collection or self.s.collection
         ids = self.content.chunk_ids_for(rec.doc_id)
         texts = self.content.get_texts(ids)
         ordered = [(cid, texts[cid]) for cid in ids if cid in texts]
-        self.index.delete_doc(self.s.collection, rec.doc_id)  # drop any stray/forged points
+        self.index.delete_doc(collection, rec.doc_id)  # drop any stray/forged points
         if not ordered:
             return 0
         inputs = self.content.embedding_inputs(cid for cid, _ in ordered)
         vecs = self.embedder.embed([inputs[cid] for cid, _ in ordered])
-        self.index.upsert(self.s.collection, [
+        self.index.upsert(collection, [
             (cid, v, trusted_payload(cid, rec, self.signer, None if self.s.late_binding else t))
             for (cid, t), v in zip(ordered, vecs)],
             sparse=[bm25_doc_vector(inputs[cid]) for cid, _ in ordered] if self.s.hybrid else None)
@@ -110,9 +115,17 @@ class QuarantineManager:
             return "blocked_missing_acl"
         if rec.status == "retired":
             return "blocked_retired"
+        if self.ledger is not None:
+            # Never let recovery launder a registry the ledger disagrees with: the operator must first
+            # restore the registry to the ledger's attested state (status aside).
+            diff = {k: v for k, v in self.ledger.verify(doc_id)["diff"].items() if k != "status"}
+            if diff:
+                return "blocked_ledger_mismatch"
         n = self.rebuild_doc(rec)
         if rec.status == "quarantined":
             self.registry.set_status(doc_id, "active")
+            if self.ledger is not None:
+                self.ledger.after(doc_id, "recover")
         self.registry.resolve_quarantine(doc_id, f"restored:{n}_chunks")
         self.audit.event("recover", {"doc_id": doc_id, "chunks": n})
         return "restored"
@@ -171,8 +184,9 @@ class PolicyService:
     """Admin-facing policy changes. By default hints are refreshed synchronously after each change;
     experiments disable this to create stale-index conditions (F3)."""
 
-    def __init__(self, registry: PolicyRegistry, qm: QuarantineManager, sync_refresh: bool = True):
-        self.registry, self.qm, self.sync_refresh = registry, qm, sync_refresh
+    def __init__(self, registry: PolicyRegistry, qm: QuarantineManager, sync_refresh: bool = True, ledger=None):
+        self.registry, self.qm, self.sync_refresh, self.ledger = registry, qm, sync_refresh, ledger
+        self.ledger_check = None              # LedgerReconciler.run, called per document after each change
 
     def _after(self, doc_id: str) -> None:
         if self.sync_refresh:
@@ -180,17 +194,81 @@ class PolicyService:
         else:
             self.qm.flag_reindex(doc_id)
 
+    def _check(self, doc_id: str) -> None:
+        if self.ledger_check is not None:
+            self.ledger_check([doc_id])        # PRD rule 5: reconcile after each change
+
+    # With a ledger: grant and reassign commit on the ledger first (may raise LedgerPending);
+    # revoke applies at once and is anchored after, so access-reducing changes never wait.
     def grant(self, doc_id: str, e: AclEntry) -> int:
-        ep = self.registry.grant(doc_id, e)
+        if self.ledger is not None:
+            self.ledger.grant(doc_id, e)
+            ep = self.registry.get_epoch()
+        else:
+            ep = self.registry.grant(doc_id, e)
         self._after(doc_id)
+        self._check(doc_id)
         return ep
 
     def revoke(self, doc_id: str, e: AclEntry) -> int:
+        pre = self.ledger.state(doc_id) if self.ledger is not None else None
         ep = self.registry.revoke(doc_id, e)
         self._after(doc_id)
+        if self.ledger is not None:
+            self.ledger.after(doc_id, "revoke", pre=pre)
+        self._check(doc_id)
         return ep
 
     def reassign(self, doc_id: str, owner: str, acl: list[AclEntry]) -> int:
-        ep = self.registry.reassign(doc_id, owner, acl)
+        if self.ledger is not None:
+            self.ledger.reassign(doc_id, owner, acl)
+            ep = self.registry.get_epoch()
+        else:
+            ep = self.registry.reassign(doc_id, owner, acl)
         self._after(doc_id)
+        self._check(doc_id)
         return ep
+
+    def register(self, doc_id: str, owner: str, classification: str, acl: list[AclEntry]) -> int:
+        if self.ledger is not None:
+            self.ledger.register(doc_id, owner, classification, acl)
+            return self.registry.get_epoch()
+        return self.registry.register_document(doc_id, owner, classification, acl)
+
+    def retire(self, doc_id: str) -> int:
+        ep = self.registry.set_status(doc_id, "retired")
+        if self.ledger is not None:
+            self.ledger.after(doc_id, "retire")
+        return ep
+
+
+class LedgerReconciler:
+    """F7: compare registry (and current content hash) with the ledger; quarantine on mismatch.
+    Runs nightly and after each change (PRD rule 5); flushes queued anchors first."""
+
+    def __init__(self, registry: PolicyRegistry, ledger, qm: QuarantineManager, audit: AuditLog):
+        self.registry, self.ledger, self.qm, self.audit = registry, ledger, qm, audit
+
+    def run(self, doc_ids: Optional[list[str]] = None) -> dict:
+        """All documents (nightly), or just ``doc_ids`` (after each change)."""
+        from .ledger import LedgerUnavailable
+        out = {"flushed": 0, "scanned": 0, "mismatched": [], "skipped_pending": [], "ledger_unavailable": False}
+        try:
+            out["flushed"] = self.ledger.flush()
+            pending = self.ledger.pending_docs()
+            recs = self.registry.list_documents() if doc_ids is None else \
+                list(self.registry.get_policies(doc_ids).values())
+            for rec in recs:
+                if rec.doc_id in pending:
+                    out["skipped_pending"].append(rec.doc_id)     # legitimately ahead of the ledger
+                    continue
+                out["scanned"] += 1
+                diff = self.ledger.verify(rec.doc_id)["diff"]
+                if diff:
+                    out["mismatched"].append(rec.doc_id)
+                    self.qm.quarantine(rec.doc_id, Reason.LEDGER, diff, {"ledger": "attested state"}, rec)
+                    self.audit.event("ledger_mismatch", {"doc_id": rec.doc_id, "fields": sorted(diff)})
+                    LEDGER_MISMATCH.inc()
+        except LedgerUnavailable:
+            out["ledger_unavailable"] = True
+        return out

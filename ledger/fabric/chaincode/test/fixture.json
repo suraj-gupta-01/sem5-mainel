@@ -1,0 +1,34 @@
+{
+ "keys": {
+  "platform": "b66f6d8013e417691a5bcb23cd1099a1b27959765b2c8fd66b23818c61fa8ace",
+  "tenant:F1": "60b18992404dabd16b706b187800195ff3b329b7f5c4e7aa7eb03cd5c8d1e062",
+  "tenant:F2": "dab9582859bb5fcceec4c0a6ae826055034a647eff82c1bc601394e27ea72af9"
+ },
+ "event": {
+  "doc_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "event": "reassign",
+  "owner_tenant": "F2",
+  "policy_version": 3,
+  "acl_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "revision_hash": null,
+  "epoch": 7,
+  "ts": "2026-12-17T10:04:00Z",
+  "prev_owner": "F1",
+  "prev_version": 2,
+  "prev_acl_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "signers": [
+   [
+    "platform",
+    "59e805a2bcc513fb2c363e497783e61ab8b1b4550af6d27caa8f13a277c5169323554e2874b9782a547ed75c3e589e313a906df4880d4fae3cc4028e5000fb02"
+   ],
+   [
+    "tenant:F1",
+    "95569a5322a45cfebd88f567f6d0ae4710c2999391eddd5887639a5897eb6f11c5f36681a37a9d85514ff2923851130029f8a86e6dc32ee03bdc1624c8f01105"
+   ],
+   [
+    "tenant:F2",
+    "c7c434221f66b704209b1224978d1feddcde6f884bf0c3659450fcf3b911eec7eee4b0d30cc22e3d03cea6d599b7e74a09713bc8e4135847f06332ec8a5e3e05"
+   ]
+  ]
+ }
+}

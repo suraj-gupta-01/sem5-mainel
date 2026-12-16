@@ -47,6 +47,7 @@ class Ingestor:
                  embedder: Embedder, signer: Signer, audit: AuditLog, qm: QuarantineManager):
         self.s, self.registry, self.content, self.index = s, registry, content, index
         self.embedder, self.signer, self.audit, self.qm = embedder, signer, audit, qm
+        self.ledger = None                     # LedgerService: anchors each new revision (L5.6)
 
     def ingest_parsed(self, doc_id: str, doc: ParsedDoc, declared_tenant: Optional[str] = None,
                       uploader: Optional[Subject] = None, revision: Optional[str] = None) -> IngestResult:
@@ -105,6 +106,7 @@ class Ingestor:
         full_text = parsed.text if parsed is not None else text
         meta = self._meta(doc_id, parsed, full_text)
         history = self.content.revisions(doc_id)
+        prior_hash = (self.content.get_meta([doc_id]).get(doc_id) or {}).get("content_hash")
         same = history[-1]["revision"] if history and history[-1]["content_hash"] == meta["content_hash"] else None
         # Explicit > declared in the document ("Rev 4") > unchanged re-upload keeps its revision > bump (L2.8).
         revision = revision or meta.pop("revision") or same or self.content.next_revision(doc_id)
@@ -154,6 +156,8 @@ class Ingestor:
                 p = trusted_payload(cid, rec, self.signer, None if self.s.late_binding else t)
             items.append((cid, v, p))
         self.index.upsert(self.s.collection, items, sparse=self._sparse(inputs, chunks))
+        if self.ledger is not None and not bypass_validation and prior_hash != meta["content_hash"]:
+            self.ledger.after(doc_id, "revise")
         self.content.set_kv("index_build_id", self.build_id())
         self.audit.event("ingest", {"doc_id": doc_id, "chunks": len(chunks), "bypass": bypass_validation,
                                     "revision": revision, "injection_flags": meta["injection_flags"]})

@@ -16,6 +16,7 @@ class Reason(str, Enum):
     QUARANTINED = "QUARANTINED"  # document isolated pending recovery
     RETIRED = "RETIRED"
     FAIL_CLOSED = "FAIL_CLOSED"  # authorization could not be established
+    LEDGER = "LEDGER"            # registry state disagrees with the ownership ledger (F7)
 
 
 INTEGRITY_REASONS = {Reason.MISMATCH, Reason.TAMPER, Reason.MISSING}
@@ -78,6 +79,8 @@ class QueryResult:
     timings_ms: dict[str, float] = field(default_factory=dict)
     request_id: str = ""
     decisions: list = field(default_factory=list, repr=False)   # (chunk_id, doc_id, Decision) for the audit
+    cache_hits: int = 0
+    cache_misses: int = 0
 
 
 class AuthzUnavailable(Exception):

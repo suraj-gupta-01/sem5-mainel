@@ -1,0 +1,21 @@
+{
+  "name": "ownership-ledger",
+  "version": "1.0.0",
+  "description": "Hash-only, multi-signed document ownership ledger (PRD section 7)",
+  "main": "dist/index.js",
+  "typings": "dist/index.d.ts",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && node --test dist/policy.test.js",
+    "start": "fabric-chaincode-node start"
+  },
+  "dependencies": {
+    "fabric-contract-api": "~2.5.8",
+    "fabric-shim": "~2.5.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "~5.6.0"
+  }
+}
