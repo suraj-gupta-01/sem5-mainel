@@ -1,0 +1,84 @@
+# Environments as Compose profiles (PRD: environments, release strategies, monitoring).
+#   dev      : API only, SQLite + local Qdrant inside the container, hash-chain ledger, dev endpoints on.
+#   staging  : API + Qdrant server + Prometheus + Alertmanager + Grafana + Jaeger; dev endpoints off;
+#              keys from secret files. Fabric runs separately (ledger/fabric/network.sh) and is used
+#              when AUTHZ_RAG_LEDGER=fabric and the gateway bridge is reachable.
+#   docker compose --profile dev up        |   docker compose --profile staging up
+# Postgres for the registry is not wired yet (docs/NOT_DONE.md), so staging keeps SQLite on a volume.
+
+x-api: &api
+  build: .
+  image: authz-rag:local
+  restart: unless-stopped
+
+services:
+  api-dev:
+    <<: *api
+    profiles: [dev]
+    ports: ["${API_PORT:-8000}:8000"]
+    environment:
+      AUTHZ_RAG_ENV: dev
+      AUTHZ_RAG_SEED: demo
+      AUTHZ_RAG_LEDGER: hashchain
+
+  api:
+    <<: *api
+    profiles: [staging]
+    ports: ["${API_PORT:-8000}:8000"]
+    depends_on: [qdrant, jaeger]
+    environment:
+      AUTHZ_RAG_ENV: staging
+      AUTHZ_RAG_SEED: demo
+      AUTHZ_RAG_DB_PATH: /data/authz.db
+      AUTHZ_RAG_QDRANT_LOCATION: http://qdrant:6333
+      AUTHZ_RAG_LEDGER: ${AUTHZ_RAG_LEDGER:-hashchain}
+      AUTHZ_RAG_LEDGER_URL: ${AUTHZ_RAG_LEDGER_URL:-http://host.docker.internal:8801}
+      AUTHZ_RAG_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
+      AUTHZ_RAG_SIGNING_SEED_FILE: /run/secrets/signing_seed
+      AUTHZ_RAG_TOKEN_KEY_FILE: /run/secrets/token_key
+    secrets: [signing_seed, token_key]
+    volumes: ["api-data:/data"]
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    profiles: [staging]
+    volumes: ["qdrant-data:/qdrant/storage"]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    profiles: [staging]
+    ports: ["9090:9090"]
+    volumes:
+      - ./deploy/prometheus:/etc/prometheus:ro
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    profiles: [staging]
+    ports: ["9093:9093"]
+    volumes: ["./deploy/alertmanager:/etc/alertmanager:ro"]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    profiles: [staging]
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.60
+    profiles: [staging]
+    ports: ["16686:16686"]
+    environment: { COLLECTOR_OTLP_ENABLED: "true" }
+
+secrets:
+  signing_seed: { file: ./deploy/secrets/signing_seed }
+  token_key: { file: ./deploy/secrets/token_key }
+
+volumes:
+  api-data:
+  qdrant-data:

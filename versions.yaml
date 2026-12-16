@@ -1,0 +1,22 @@
+# Pinned versions released together (PRD: dependency management, "one versioned bundle").
+# A change here is a gated release: rerun the golden set, injection set and fault tests.
+prompt: answer-v1
+llm:
+  hosted: { provider: groq, model: llama-3.3-70b-versatile }
+  local: { provider: ollama, model: "llama3.1:8b" }
+  test: stub-extractive-v1
+embedder:
+  default: hashing            # offline, CI
+  quality: BAAI/bge-small-en-v1.5
+reranker:
+  default: none
+  optional: BAAI/bge-reranker-base
+qdrant: { client: ">=1.10", server: v1.12.4 }
+fabric: { peer: 2.5.10, ca: 1.5.13, contract_api: "~2.5.8", gateway_sdk: "~1.7.0" }
+observability:
+  prometheus: v2.54.1
+  alertmanager: v0.27.0
+  grafana: 11.2.0
+  jaeger: "1.60"
+python: "3.11"
+node: "20"

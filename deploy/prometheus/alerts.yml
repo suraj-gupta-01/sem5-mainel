@@ -1,0 +1,56 @@
+# PRD L7.4: any TAMPER or MISMATCH, rise in 503s, fall in faithfulness, rise in refusals or empty
+# retrievals, ledger mismatch; plus any canary leak and the latency ceiling.
+groups:
+  - name: authz-rag
+    rules:
+      - alert: CanaryLeak
+        expr: increase(authz_rag_canary_hits_total[5m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "An answer contained a canary the asker may not read"
+          runbook: docs/runbooks.md#canary-leak
+      - alert: IntegrityViolation
+        expr: sum(increase(authz_rag_denies_total{reason=~"TAMPER|MISMATCH"}[5m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "TAMPER or MISMATCH decisions: index entries disagree with the registry"
+          runbook: docs/runbooks.md#tamper-spike
+      - alert: LedgerMismatch
+        expr: increase(authz_rag_ledger_mismatch_total[15m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Registry state disagrees with the ownership ledger; documents quarantined"
+          runbook: docs/runbooks.md#ledger-mismatch
+      - alert: FailClosed503Rising
+        expr: |
+          sum(rate(authz_rag_http_requests_total{status="503"}[5m]))
+            / clamp_min(sum(rate(authz_rag_http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "More than 5% of requests fail closed (registry or ledger unavailable)" }
+      - alert: FaithfulnessDrop
+        expr: |
+          sum(rate(authz_rag_faithfulness_sum[1h])) / clamp_min(sum(rate(authz_rag_faithfulness_count[1h])), 1e-9) < 0.90
+          and sum(rate(authz_rag_faithfulness_count[1h])) > 0
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "Mean sampled faithfulness below the 0.90 floor" }
+      - alert: RefusalRateRising
+        expr: |
+          sum(rate(authz_rag_answers_total{outcome="refused"}[30m]))
+            / clamp_min(sum(rate(authz_rag_answers_total[30m])), 1e-9) > 0.40
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "More than 40% of questions refused" }
+      - alert: EmptyRetrievalsRising
+        expr: |
+          sum(rate(authz_rag_empty_retrievals_total[30m]))
+            / clamp_min(sum(rate(authz_rag_answers_total[30m])), 1e-9) > 0.30
+        for: 30m
+        labels: { severity: warning }
+        annotations: { summary: "More than 30% of questions found no authorized chunk" }
+      - alert: AskLatencyP95High
+        expr: histogram_quantile(0.95, sum by (le) (rate(authz_rag_http_latency_seconds_bucket{route="/v1/ask"}[10m]))) > 5
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "p95 /v1/ask latency above the 5 s ceiling" }

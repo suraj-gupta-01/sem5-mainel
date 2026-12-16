@@ -34,3 +34,7 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+node_modules/
+ledger/fabric/*/dist/
+deploy/secrets/*
+!deploy/secrets/README.md

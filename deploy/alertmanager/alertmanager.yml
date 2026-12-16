@@ -1,0 +1,13 @@
+# Critical alerts (leak, TAMPER/MISMATCH, ledger mismatch) page immediately; warnings are grouped.
+# The receiver has no integration yet: add email_configs / slack_configs / webhook_configs for on-call.
+# Alerts are visible in the Alertmanager UI (:9093) meanwhile.
+route:
+  receiver: ops
+  group_by: [alertname]
+  routes:
+    - matchers: [severity="critical"]
+      receiver: ops
+      group_wait: 0s
+      repeat_interval: 15m
+receivers:
+  - name: ops

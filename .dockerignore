@@ -1,0 +1,10 @@
+.venv
+.git
+**/node_modules
+frontend
+results
+eval
+tests
+ledger
+deploy/secrets
+*.db

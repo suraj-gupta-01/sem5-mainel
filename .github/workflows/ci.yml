@@ -1,4 +1,4 @@
-# Phase 0 gate (PRD roadmap): all tests green on Linux and Windows, property test included.
+# Gates: Python tests on Linux and Windows (Phase 0+), chaincode rules and deploy configs (Phase 3).
 name: ci
 on: [push, pull_request]
 jobs:
@@ -15,3 +15,27 @@ jobs:
           python-version: "3.11"
       - run: pip install -e ".[dev]"
       - run: pytest
+
+  chaincode:
+    # The Fabric chaincode's endorsement and transition rules, checked against a Python-signed fixture.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ledger/fabric/chaincode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: cd ../gateway && npm install --no-audit --no-fund && npx tsc --noEmit
+
+  deploy-config:
+    # Alert rules, scrape config, Alertmanager routing and Compose profiles must stay valid.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker run --rm -v "$PWD/deploy/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v2.54.1 check config /p/prometheus.yml
+      - run: docker run --rm -v "$PWD/deploy/alertmanager:/a:ro" --entrypoint amtool prom/alertmanager:v0.27.0 check-config /a/alertmanager.yml
+      - run: mkdir -p deploy/secrets && echo x > deploy/secrets/signing_seed && echo x > deploy/secrets/token_key && docker compose config -q
