@@ -17,6 +17,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from . import obs
+from . import review as review_mod
 from .auth import verify_token
 from .engine import acl_permits
 from .ledger import EndorsementError, LedgerConflict, LedgerPending, LedgerUnavailable
@@ -35,6 +36,15 @@ class FeedbackIn(BaseModel):
     request_id: str = Field(min_length=8, max_length=64)
     rating: str = Field(pattern="^(up|down)$")
     correction: Optional[str] = Field(default=None, max_length=4000)
+    question: Optional[str] = Field(default=None, max_length=2000)   # shared with the tenant admin
+
+
+class ReviewIn(BaseModel):
+    accept: bool
+    question: Optional[str] = Field(default=None, max_length=2000)
+    expected_doc: Optional[str] = Field(default=None, max_length=128)
+    expected_section: str = Field(default="", max_length=64)
+    reference: Optional[str] = Field(default=None, max_length=4000)
 
 
 class AskIn(BaseModel):
@@ -335,11 +345,39 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
                              (body.request_id, s.user_id))
         if not own:
             raise HTTPException(404, "unknown request")
-        h.sys.db.execute("INSERT INTO feedback (request_id, user_id, rating, correction, created_at)"
-                         " VALUES (?, ?, ?, ?, ?)", (body.request_id, s.user_id, body.rating, body.correction,
-                                                    time.time()))
+        h.sys.db.execute("INSERT INTO feedback (request_id, user_id, rating, correction, question, created_at)"
+                         " VALUES (?, ?, ?, ?, ?, ?)", (body.request_id, s.user_id, body.rating, body.correction,
+                                                       body.question, time.time()))
         obs.FEEDBACK.labels(body.rating).inc()
         return {"ok": True}
+
+    def require_tenant_admin(s: Subject) -> None:
+        if s.role != "admin":                       # tenant text stays inside the tenant: not the platform
+            raise HTTPException(403, "tenant admin only")
+
+    @app.get("/v1/feedback/queue")
+    def feedback_queue(s: Subject = Depends(subject)):
+        """Open feedback from the admin's own tenant (L8.5)."""
+        require_tenant_admin(s)
+        return {"items": review_mod.queue(h.sys.db, s)}
+
+    @app.post("/v1/feedback/{feedback_id}/review")
+    def feedback_review(feedback_id: int, body: ReviewIn, s: Subject = Depends(subject)):
+        """Accept (becomes a golden question for the tenant) or reject a feedback item."""
+        require_tenant_admin(s)
+        try:
+            return review_mod.review(h.sys.db, h.sys.registry, s, feedback_id, body.accept, body.question,
+                                     body.expected_doc, body.expected_section, body.reference)
+        except KeyError:
+            raise HTTPException(404, "unknown feedback")
+        except review_mod.ReviewError as e:
+            raise HTTPException(422, str(e))
+
+    @app.get("/v1/golden/candidates")
+    def golden_candidates(s: Subject = Depends(subject)):
+        """Accepted items in golden-set format (eval/golden_*.jsonl lines) for the admin's tenant."""
+        require_tenant_admin(s)
+        return {"items": review_mod.export(h.sys.db, s.tenant_id)}
 
     @app.get("/health")
     def health():

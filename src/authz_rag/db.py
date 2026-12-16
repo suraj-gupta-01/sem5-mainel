@@ -122,8 +122,21 @@ CREATE TABLE IF NOT EXISTS feedback (
   user_id     TEXT NOT NULL,
   rating      TEXT NOT NULL CHECK (rating IN ('up', 'down')),
   correction  TEXT,
+  question    TEXT,                       -- shared by the user with their tenant admin, optional
   created_at  REAL NOT NULL,
-  reviewed    INTEGER NOT NULL DEFAULT 0
+  reviewed    INTEGER NOT NULL DEFAULT 0  -- 0 open, 1 accepted, 2 rejected
+);
+CREATE TABLE IF NOT EXISTS golden_candidates (
+  id               INTEGER PRIMARY KEY,
+  tenant_id        TEXT NOT NULL,
+  user_id          TEXT NOT NULL,
+  kind             TEXT NOT NULL CHECK (kind IN ('answer', 'unanswerable')),
+  question         TEXT NOT NULL,
+  expected_doc     TEXT,
+  expected_section TEXT NOT NULL DEFAULT '',
+  reference        TEXT,
+  feedback_id      INTEGER NOT NULL,
+  created_at       REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS kv (
   key   TEXT PRIMARY KEY,
