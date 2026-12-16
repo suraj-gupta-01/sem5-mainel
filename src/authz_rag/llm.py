@@ -1,0 +1,116 @@
+"""LLM adapters behind one interface (PRD L1.7). Swapped by ``Settings.llm_provider``.
+
+* ``stub``   : deterministic extractive answerer, no network; used by tests, CI and the golden-set gate.
+* ``groq``   : hosted, OpenAI-compatible API; key from the GROQ_API_KEY environment variable.
+* ``ollama`` : local model through Ollama's OpenAI-compatible endpoint; zero per-query cost.
+
+No tools are ever sent to the model (L6.5), and every call is stateless: the prompt carries the only
+context the model sees.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from dataclasses import dataclass
+from typing import Iterator, Optional, Protocol
+
+from .config import Settings
+
+NOT_FOUND = "NOT_FOUND"
+
+
+@dataclass
+class Generation:
+    text: str
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+
+class Generator(Protocol):
+    model: str
+
+    def generate(self, system: str, user: str) -> Generation: ...
+
+    def stream(self, system: str, user: str) -> Iterator[str]: ...
+
+
+class OpenAICompatGenerator:
+    def __init__(self, base_url: str, model: str, api_key: Optional[str], timeout_s: float):
+        self.base_url, self.model, self.timeout_s = base_url.rstrip("/"), model, timeout_s
+        self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+
+    def _body(self, system: str, user: str, stream: bool) -> dict:
+        return {"model": self.model, "temperature": 0, "stream": stream,
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+
+    def generate(self, system: str, user: str) -> Generation:
+        import httpx
+        r = httpx.post(f"{self.base_url}/chat/completions", headers=self._headers,
+                       json=self._body(system, user, False), timeout=self.timeout_s)
+        r.raise_for_status()
+        d = r.json()
+        u = d.get("usage") or {}
+        return Generation(d["choices"][0]["message"]["content"] or "",
+                          u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+
+    def stream(self, system: str, user: str) -> Iterator[str]:
+        import httpx
+        with httpx.stream("POST", f"{self.base_url}/chat/completions", headers=self._headers,
+                          json=self._body(system, user, True), timeout=self.timeout_s) as r:
+            r.raise_for_status()
+            for line in r.iter_lines():
+                if not line.startswith("data: ") or line == "data: [DONE]":
+                    continue
+                delta = json.loads(line[6:])["choices"][0].get("delta", {}).get("content")
+                if delta:
+                    yield delta
+
+
+_WORD = re.compile(r"[a-z0-9][a-z0-9.\-]*")
+_STOP = set("a an the is are was were be of for to in on at by with and or what which who how do does i "
+            "use we our my your this that it its there their when where why can should must".split())
+_CHUNK = re.compile(r'<chunk id="([^"]+)"[^>]*>\n(.*?)\n</chunk>', re.S)
+
+
+def _content_words(s: str) -> set[str]:
+    return {w.strip(".-") for w in _WORD.findall(s.lower())} - _STOP - {""}
+
+
+class StubGenerator:
+    """Extractive and deterministic: returns the excerpt sentence that best covers the question's
+    content words, cited; NOT_FOUND when no sentence covers at least half of them."""
+    model = "stub-extractive-v1"
+
+    def generate(self, system: str, user: str) -> Generation:
+        question = user.rsplit("Question:", 1)[-1].strip()
+        q = _content_words(question)
+        best, best_cov = None, 0.0
+        for cid, text in _CHUNK.findall(user):
+            for sent in re.split(r"(?<=[.;])\s+", text):
+                cov = len(q & _content_words(sent)) / len(q) if q else 0.0
+                if cov > best_cov:
+                    best, best_cov = (sent.strip(), cid), cov
+        if best is None or best_cov < 0.5:
+            return Generation(NOT_FOUND)
+        return Generation(f"{best[0]} [{best[1]}]")
+
+    def stream(self, system: str, user: str) -> Iterator[str]:
+        for tok in re.split(r"(\s+)", self.generate(system, user).text):
+            if tok:
+                yield tok
+
+
+def get_generator(s: Settings) -> Generator:
+    if s.llm_provider == "stub":
+        return StubGenerator()
+    if s.llm_provider == "groq":
+        key = os.environ.get("GROQ_API_KEY")
+        if not key:
+            raise ValueError("llm_provider='groq' needs the GROQ_API_KEY environment variable")
+        return OpenAICompatGenerator(s.llm_base_url or "https://api.groq.com/openai/v1",
+                                     s.llm_model or "llama-3.3-70b-versatile", key, s.llm_timeout_s)
+    if s.llm_provider == "ollama":
+        return OpenAICompatGenerator(s.llm_base_url or "http://localhost:11434/v1",
+                                     s.llm_model or "llama3.1:8b", None, s.llm_timeout_s)
+    raise ValueError(f"unknown llm_provider {s.llm_provider!r}")

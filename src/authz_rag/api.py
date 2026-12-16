@@ -5,16 +5,18 @@ Dev/demo surface (only when dev=True): /dev/* — unauthenticated, NEVER enable 
 """
 from __future__ import annotations
 
+import json
 import os
 from typing import Callable, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .auth import verify_token
 from .models import AclEntry, AuthzUnavailable, Subject
+from .parsing import ParseError, parse_bytes
 from .registry import RegistryError
 from .system import System
 
@@ -22,6 +24,15 @@ from .system import System
 class QueryIn(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
     k: Optional[int] = Field(default=None, ge=1, le=50)
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    k: Optional[int] = Field(default=None, ge=1, le=20)
+    stream: bool = False
+
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 
 class IngestIn(BaseModel):
@@ -108,6 +119,31 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
                 "timings_ms": r.timings_ms,
                 "chunks": [{"chunk_id": c.chunk_id, "doc_id": c.doc_id, "text": c.text, "score": c.score}
                            for c in r.chunks]}
+
+    @app.post("/v1/ask")
+    def ask(body: AskIn, s: Subject = Depends(subject)):
+        """Answer with citations, or refuse (PRD L1.1). stream=true -> text/event-stream (L1.6)."""
+        if not body.stream:
+            return h.sys.answerer.ask(s, body.question, body.k).__dict__
+        events = h.sys.answerer.ask_stream(s, body.question, body.k)   # authorizes before streaming
+        return StreamingResponse((f"event: {e['event']}\ndata: {json.dumps(e)}\n\n" for e in events),
+                                 media_type="text/event-stream")
+
+    @app.post("/v1/ingest")
+    async def ingest_file(doc_id: str = Form(...), revision: Optional[str] = Form(default=None),
+                          file: UploadFile = File(...), s: Subject = Depends(subject)):
+        """Upload PDF, DOCX, XLSX, TXT or Markdown (L2.1). Owner comes from the registry (L2.7)."""
+        data = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(413, "file too large")
+        try:
+            doc = parse_bytes(data, file.filename or "")
+        except ParseError as e:
+            raise HTTPException(422, str(e))
+        r = h.sys.ingestor.ingest_parsed(doc_id, doc, uploader=s, revision=revision)
+        code = 200 if r.status == "indexed" else 202 if r.status == "quarantined" else 422
+        return JSONResponse(status_code=code, content={**r.__dict__, "title": doc.title, "ocr": doc.ocr,
+                                                       "review_pages": doc.review_pages})
 
     @app.post("/ingest")
     def ingest(body: IngestIn, s: Subject = Depends(subject)):
