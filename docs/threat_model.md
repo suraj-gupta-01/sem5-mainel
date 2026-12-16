@@ -30,5 +30,14 @@ Compromise of the trusted base; side channels through response timing; per-field
 document (PRD Limitation 3).
 
 ## OWASP LLM Top 10 (2025) mapping
-LLM01 prompt injection → F6 · LLM02 sensitive disclosure → gateway invariant + PII masking (Phase 2) ·
-LLM06 excessive agency → model has no tools · LLM08 vector/embedding weaknesses → F1, F2, F4.
+| OWASP LLM risk | Control in this system | Evidence |
+|---|---|---|
+| LLM01 prompt injection | Retrieved text escaped and wrapped as data; instruction-like sentences flagged at ingest and redacted in the prompt; model has no tools, so an injection can at worst change answer text | `injection_eval` (54 attacks), `test_injected_sentence_never_reaches_prompt` |
+| LLM02 sensitive information disclosure | Gateway invariant (released ⊆ allowed) before any prompt; PII masked at ingest and in answers; audit holds ids, not text | F1-F5 gate tests, golden canary check, PII tests |
+| LLM04 data and model poisoning | Only the owning tenant's admin can upload; duplicates rejected; revisions immutable | `uploader_not_*`, revision tests |
+| LLM05 improper output handling | Citations checked against the released set; uncited answers refused | citation post-check tests |
+| LLM06 excessive agency | No tools, no function calling, temperature 0 | `llm.py` |
+| LLM07 system prompt leakage | Prompt holds no secrets; it is versioned in the repo | `prompts/answer-v1.txt` |
+| LLM08 vector and embedding weaknesses | Index is untrusted: signed hints, registry decision, late binding, tenant pre-filter only as a hint; reranker sees authorized chunks only | F1, F2, F4 tests, `test_reranker_sees_only_authorized_chunks_and_reorders` |
+| LLM09 misinformation | Refusal on weak retrieval or NOT_FOUND; source authority; overdue-review warnings | refusal and freshness tests |
+| LLM10 unbounded consumption | k ≤ 20, upload ≤ 20 MB, over-fetch cap | API validation |

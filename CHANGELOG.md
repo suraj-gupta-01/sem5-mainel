@@ -2,7 +2,39 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com); commits follow Conventional Commits.
 
-## [Unreleased] — Phase 1: RAG MVP (L1-L3)
+## [Unreleased] — Phase 2: retrieval and governance (L4-L6)
+
+### Added
+- Hybrid retrieval (L4.1, L3.7): BM25 as Qdrant sparse vectors (IDF modifier) in the same collection as
+  the dense vectors; reciprocal rank fusion over point ids. `Settings.hybrid` (default on).
+- Adaptive over-fetch (L4.3): the gateway doubles the candidate limit while fewer than k chunks survive
+  authorization, up to `k * overfetch_max`; decisions are audited once, for the final set.
+- Reranker (L4.2) on the authorized set only: `reranker="ce:BAAI/bge-reranker-base"`, plus a source
+  authority feature (L5.5). Off by default (see NOT_DONE for the measurement).
+- Metadata filters on `/v1/ask` (L4.4), applied after ALLOW from trusted metadata: they narrow, never widen.
+- Metadata extraction at ingest (L2.5): doc type, draft flag, revision, effective and review dates, owner
+  department, equipment ids. Plain-text uploads take their first sentence as title.
+- Immutable revision history (L5.1, L2.8): `revisions` and `revision_chunks`; a re-upload with changed
+  content bumps the revision, an unchanged re-upload keeps it, and reusing a revision id for different
+  content is rejected. Only the current revision is retrievable (L5.2);
+  `GET /v1/documents/{id}/revisions[/{rev}]` serves history after a registry check.
+- Source view `GET /v1/sources/{chunk_id}` (L5.3): chunk and neighbours, 404 when not readable.
+- Freshness (L5.4): citations carry `review_due` and `review_overdue`; answers carry `freshness_warnings`.
+- Duplicate detection within a tenant (L2.4): SHA-256 of normalized text and 64-permutation MinHash
+  (Jaccard ≥ 0.9); `/v1/ingest` returns 409 with `duplicate_of:<doc>`.
+- PII (L2.6, L6.6): Aadhaar, PAN, email and phone; per-tenant `mask` (default), `block` or `off`; answers
+  are masked; audit stores counts only.
+- Prompt-injection defence (L6.5): instruction-like sentences are flagged at ingest and redacted in the
+  prompt copy (layout kept); `authz_rag.injection_eval` with 54 planted attacks.
+- Evaluation: golden set v1 (120 items, `eval/make_golden_v1.py`), lexical faithfulness, golden CLI flags
+  `--corpus --reranker --no-hybrid`, results for four retrieval configs in `results/`.
+
+### Changed
+- Qdrant collections use named vectors (`dense`, `bm25`); existing local indexes must be rebuilt.
+- Stub generator scores sentences on question words the chunk title does not already match.
+- Access-denied golden items name a `protected_doc`; answering from other readable documents is correct.
+
+## [Phase 1] — RAG MVP (L1-L3)
 
 ### Added
 - `POST /v1/ask`: answer, citations (doc id, title, revision, section, page), refusal flag and reason,
