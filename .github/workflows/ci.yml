@@ -1,0 +1,17 @@
+# Phase 0 gate (PRD roadmap): all tests green on Linux and Windows, property test included.
+name: ci
+on: [push, pull_request]
+jobs:
+  backend:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: pytest
