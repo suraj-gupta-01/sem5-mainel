@@ -33,9 +33,10 @@ jobs:
 
   deploy-config:
     # Alert rules, scrape config, Alertmanager routing and Compose profiles must stay valid.
+    # Images come from quay.io: anonymous Docker Hub pulls on shared runners hit rate limits.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker run --rm -v "$PWD/deploy/prometheus:/p:ro" --entrypoint promtool prom/prometheus:v2.54.1 check config /p/prometheus.yml
-      - run: docker run --rm -v "$PWD/deploy/alertmanager:/a:ro" --entrypoint amtool prom/alertmanager:v0.27.0 check-config /a/alertmanager.yml
+      - run: docker run --rm -v "$PWD/deploy/prometheus:/p:ro" --entrypoint promtool quay.io/prometheus/prometheus:v2.54.1 check config /p/prometheus.yml
+      - run: docker run --rm -v "$PWD/deploy/alertmanager:/a:ro" --entrypoint amtool quay.io/prometheus/alertmanager:v0.27.0 check-config /a/alertmanager.yml
       - run: mkdir -p deploy/secrets && echo x > deploy/secrets/signing_seed && echo x > deploy/secrets/token_key && docker compose config -q
