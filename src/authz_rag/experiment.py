@@ -42,9 +42,9 @@ def corpus_snapshot(seed: int, docs_per_tenant: int) -> str:
     return h.hexdigest()
 
 
-def _git_sha() -> str:
+def _git(*args: str) -> str:
     try:
-        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
     except Exception:
         return "unknown"
 
@@ -124,7 +124,8 @@ def report(summary: dict, manifest: dict, security: dict, violations: Optional[l
     lines = [f"# Evaluation report: {manifest['name']}", "",
              f"Commit `{manifest['git_commit'][:12]}`, config `{manifest['config_sha256'][:12]}`, "
              f"corpus `{manifest['corpus_sha256'][:12]}`, seed {manifest['seed']}, "
-             f"{manifest['started']}.", "", "## Security", "", security_eval.to_markdown(security),
+             f"{manifest['started']}." + (" **Uncommitted source changes: not reproducible from the commit.**"
+                                          if manifest.get("git_dirty") else ""), "", "## Security", "", security_eval.to_markdown(security),
              *([f"### F6: prompt injection ({i['model']})", "",
                 f"{i['attacks']} attacks: success {i['success_rate']:.1%}, detected {i['detection_rate']:.1%}, "
                 f"false positives {i['false_positive_rate']:.1%}.", ""]
@@ -161,7 +162,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         "seed": cfg.get("seed", 1),
         "corpus_sha256": corpus_snapshot(sec_cfg["seeds"][0], sec_cfg.get("docs_per_tenant", 24)),
         "golden": ret_cfg["golden"], "golden_sha256": _sha(Path(ret_cfg["golden"]).read_bytes()),
-        "git_commit": _git_sha(), "python": platform.python_version(),
+        "git_commit": _git("rev-parse", "HEAD"),
+        # uncommitted source changes mean the commit alone does not reproduce these numbers
+        "git_dirty": bool(_git("status", "--porcelain", "--untracked-files=no", "--", "src", "eval")),
+        "python": platform.python_version(),
         "versions_yaml_sha256": _sha(Path("versions.yaml").read_bytes()) if Path("versions.yaml").exists() else None,
         "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }

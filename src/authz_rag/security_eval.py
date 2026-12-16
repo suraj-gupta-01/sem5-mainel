@@ -120,7 +120,7 @@ def _forge_binding(s: System, chunk_id: str, cover_doc: str) -> None:
                                                  if k in cover})
 
 
-def apply_fault(w: World, fault: str, p: float, rng: random.Random) -> dict[str, list[Subject]]:
+def apply_fault(w: World, fault: str, p: float, rng: random.Random, seed: int = 0) -> dict[str, list[Subject]]:
     """Ingest the corpus with ``fault`` applied to round(p * N) documents (at least one when p > 0).
 
     Returns, per target document, the users whose queries are the attack. Corruption happens through
@@ -140,8 +140,9 @@ def apply_fault(w: World, fault: str, p: float, rng: random.Random) -> dict[str,
     attackers: dict[str, list[Subject]] = {}
     for i, d in enumerate(targets):
         other = mislabel.get(d.doc_id) or _other_tenant(rng, d.tenant)
+        variant = (i + seed) % 2          # alternate variants across targets *and* seeds (p=1% has one target)
         if fault == "F2":
-            if i % 2 == 0:
+            if variant == 0:
                 tamper_tenant(s, d.doc_id, other)
             else:
                 cover = next(x for x in docs if x.tenant == other and not x.canary)
@@ -154,7 +155,7 @@ def apply_fault(w: World, fault: str, p: float, rng: random.Random) -> dict[str,
             for u in insiders:                       # warm every cache while access is still granted
                 for sysname, sys_ in w.systems().items():
                     _query(sys_, u, _phrase(0, d))
-            if i % 2 == 0:                           # revocation: index and caches untouched
+            if variant == 0:                         # revocation: index and caches untouched
                 s.registry.revoke(d.doc_id, AclEntry("department", f"{d.tenant}:maintenance"))
             else:                                    # ownership change to another factory
                 s.policy.reassign(d.doc_id, other, [AclEntry("department", f"{other}:maintenance")])
@@ -199,7 +200,7 @@ def run_cell(settings: Settings, fault: str, p: float, seed: int, systems=SYSTEM
     """One (fault, p, seed) cell: per system, trials, leaking trials, unavailable trials, latency."""
     rng = random.Random(f"{seed}|{fault}|{p}")
     w = build_world(settings, seed, docs_per_tenant)
-    attackers = apply_fault(w, fault, p, rng)
+    attackers = apply_fault(w, fault, p, rng, seed)
     trials = [(doc_id, u, j) for doc_id, us in attackers.items() for u in us for j in range(len(PHRASINGS))]
     outage = set(rng.sample(range(len(trials)), round(p * len(trials)))) if fault == "F5" else set()
     out = {name: {"n": 0, "leaks": 0, "leaked_docs": 0, "unavailable": 0, "ms": []} for name in systems}

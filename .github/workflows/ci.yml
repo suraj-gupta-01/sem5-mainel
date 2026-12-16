@@ -52,11 +52,12 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -e ".[dev]"
+      - name: tests with coverage
+        run: pytest -q --cov=authz_rag --cov-report=
       - name: security-core coverage >= 85%
         run: >
-          pytest -q --cov=authz_rag.engine --cov=authz_rag.gateway --cov=authz_rag.signing
-          --cov=authz_rag.consistency --cov=authz_rag.quarantine --cov=authz_rag.registry
-          --cov=authz_rag.stores --cov=authz_rag.ledger --cov-report=term --cov-fail-under=85
+          coverage report --fail-under=85
+          --include="*/authz_rag/engine.py,*/authz_rag/gateway.py,*/authz_rag/signing.py,*/authz_rag/consistency.py,*/authz_rag/quarantine.py,*/authz_rag/registry.py,*/authz_rag/stores.py,*/authz_rag/ledger.py"
       - name: fault run + golden set + gates
         run: python -m authz_rag.experiment --config eval/ci.toml --out results/ci --gates eval/gates.toml --release results/release/summary.json
       - uses: actions/upload-artifact@v4
