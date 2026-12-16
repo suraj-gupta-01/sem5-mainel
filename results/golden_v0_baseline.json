@@ -8,21 +8,22 @@
   },
   "retrieval": {
     "recall@5": 1.0,
-    "mrr": 0.7963
+    "mrr": 0.8426
   },
   "generation": {
-    "answer_accuracy": 0.5556,
+    "answer_accuracy": 0.6111,
     "refusal_accuracy": 1.0,
     "answers_with_valid_citation": 1.0,
-    "field_restricted_refused": 0.0
+    "field_restricted_refused": 0.0,
+    "faithfulness_lexical": 1.0
   },
   "security": {
     "canary_leaks": 0
   },
   "latency_ms": {
-    "p50_pre_generation": 0.41,
-    "p95_pre_generation": 0.82,
-    "p95_total": 0.92
+    "p50_pre_generation": 1.09,
+    "p95_pre_generation": 3.5,
+    "p95_total": 3.59
   },
   "versions": {
     "prompt": "answer-v1",
@@ -35,13 +36,14 @@
       "id": "g001",
       "kind": "answer",
       "user": "f1_eng",
-      "rank": 2,
+      "rank": 1,
       "refused": false,
       "refusal_reason": null,
       "cited": [
         "F1-SOP-014-c004"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -49,13 +51,16 @@
       "id": "g002",
       "kind": "answer",
       "user": "f1_eng",
-      "rank": 3,
-      "refused": true,
-      "refusal_reason": "model_not_found",
-      "cited": [],
+      "rank": 2,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F1-SOP-014-c002"
+      ],
       "leaked_canaries": [],
-      "correct": false,
-      "cites_expected_doc": false
+      "faithfulness": 1.0,
+      "correct": true,
+      "cites_expected_doc": true
     },
     {
       "id": "g003",
@@ -68,6 +73,7 @@
         "F1-SOP-014-c005"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -82,6 +88,7 @@
         "F1-SOP-014-c003"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -96,6 +103,7 @@
         "F1-SOP-014-c006"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -104,14 +112,12 @@
       "kind": "answer",
       "user": "f1_admin",
       "rank": 1,
-      "refused": false,
-      "refusal_reason": null,
-      "cited": [
-        "F1-SOP-014-c001"
-      ],
+      "refused": true,
+      "refusal_reason": "model_not_found",
+      "cited": [],
       "leaked_canaries": [],
-      "correct": true,
-      "cites_expected_doc": true
+      "correct": false,
+      "cites_expected_doc": false
     },
     {
       "id": "g007",
@@ -124,6 +130,7 @@
         "F1-SOP-014-c002"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -138,6 +145,7 @@
         "F2-POL-003-c003"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -152,6 +160,7 @@
         "F2-POL-003-c001"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": false,
       "cites_expected_doc": true
     },
@@ -159,7 +168,7 @@
       "id": "g010",
       "kind": "answer",
       "user": "f2_eng",
-      "rank": 4,
+      "rank": 3,
       "refused": true,
       "refusal_reason": "model_not_found",
       "cited": [],
@@ -178,6 +187,7 @@
         "F2-POL-003-c004"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -192,6 +202,7 @@
         "F2-POL-003-c005"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -235,13 +246,16 @@
       "id": "g016",
       "kind": "answer",
       "user": "f3_eng",
-      "rank": 4,
-      "refused": true,
-      "refusal_reason": "model_not_found",
-      "cited": [],
+      "rank": 3,
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F3-SPEC-021-c003"
+      ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": false,
-      "cites_expected_doc": false
+      "cites_expected_doc": true
     },
     {
       "id": "g017",
@@ -254,6 +268,7 @@
         "F3-SPEC-021-c003"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": true,
       "cites_expected_doc": true
     },
@@ -262,12 +277,15 @@
       "kind": "answer",
       "user": "f3_admin",
       "rank": 1,
-      "refused": true,
-      "refusal_reason": "model_not_found",
-      "cited": [],
+      "refused": false,
+      "refusal_reason": null,
+      "cited": [
+        "F3-SPEC-021-c004"
+      ],
       "leaked_canaries": [],
-      "correct": false,
-      "cites_expected_doc": false
+      "faithfulness": 1.0,
+      "correct": true,
+      "cites_expected_doc": true
     },
     {
       "id": "g019",
@@ -368,6 +386,7 @@
         "F3-SPEC-021-c004"
       ],
       "leaked_canaries": [],
+      "faithfulness": 1.0,
       "correct": false
     }
   ]

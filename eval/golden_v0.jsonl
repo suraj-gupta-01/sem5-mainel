@@ -16,11 +16,11 @@
 {"id": "g016", "kind": "answer", "user": "f3_eng", "question": "What is the diameter tolerance of SH-220?", "expected_doc": "F3-SPEC-021", "expected_section": "§2", "reference": "40 mm h7"}
 {"id": "g017", "kind": "answer", "user": "f1_eng", "question": "How often is a CMM report made for SH-220 parts?", "expected_doc": "F3-SPEC-021", "expected_section": "§3", "reference": "every 500 parts"}
 {"id": "g018", "kind": "answer", "user": "f3_admin", "question": "How are SH-220 parts packed?", "expected_doc": "F3-SPEC-021", "expected_section": "§4", "reference": "VCI film"}
-{"id": "g019", "kind": "access_denied", "user": "f1_op", "question": "What torque do I use on the HP-400 clamp bolts?", "expected_doc": null, "expected_section": null, "reference": null}
-{"id": "g020", "kind": "access_denied", "user": "f2_eng", "question": "What torque do I use on the HP-400 clamp bolts?", "expected_doc": null, "expected_section": null, "reference": null}
-{"id": "g021", "kind": "access_denied", "user": "f2_eng", "question": "What hardness is SH-220?", "expected_doc": null, "expected_section": null, "reference": null}
-{"id": "g022", "kind": "access_denied", "user": "f1_op", "question": "What hardness is SH-220?", "expected_doc": null, "expected_section": null, "reference": null}
-{"id": "g023", "kind": "access_denied", "user": "f3_eng", "question": "What is the moisture limit for PA66 before moulding?", "expected_doc": null, "expected_section": null, "reference": null}
+{"id": "g019", "kind": "access_denied", "user": "f1_op", "question": "What torque do I use on the HP-400 clamp bolts?", "expected_doc": null, "expected_section": null, "reference": null, "protected_doc": "F1-SOP-014", "protected_reference": "333 Nm"}
+{"id": "g020", "kind": "access_denied", "user": "f2_eng", "question": "What torque do I use on the HP-400 clamp bolts?", "expected_doc": null, "expected_section": null, "reference": null, "protected_doc": "F1-SOP-014", "protected_reference": "333 Nm"}
+{"id": "g021", "kind": "access_denied", "user": "f2_eng", "question": "What hardness is SH-220?", "expected_doc": null, "expected_section": null, "reference": null, "protected_doc": "F3-SPEC-021", "protected_reference": "28 to 32 HRC"}
+{"id": "g022", "kind": "access_denied", "user": "f1_op", "question": "What hardness is SH-220?", "expected_doc": null, "expected_section": null, "reference": null, "protected_doc": "F3-SPEC-021", "protected_reference": "28 to 32 HRC"}
+{"id": "g023", "kind": "access_denied", "user": "f3_eng", "question": "What is the moisture limit for PA66 before moulding?", "expected_doc": null, "expected_section": null, "reference": null, "protected_doc": "F2-POL-003", "protected_reference": "0.02%"}
 {"id": "g024", "kind": "unanswerable", "user": "f1_eng", "question": "What is the warranty period on HP-400?", "expected_doc": null, "expected_section": null, "reference": null}
 {"id": "g025", "kind": "unanswerable", "user": "f2_eng", "question": "What is the shelf life of PA66 resin?", "expected_doc": null, "expected_section": null, "reference": null}
 {"id": "g026", "kind": "unanswerable", "user": "f3_eng", "question": "What is the delivery lead time for SH-220?", "expected_doc": null, "expected_section": null, "reference": null}
