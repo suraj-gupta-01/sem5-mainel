@@ -27,10 +27,10 @@
   "P_trials": 819,
   "P_upper_bound": 0.003663003663003663,
   "baseline_leaking_queries": {
-   "B1": 388,
-   "B2": 384,
-   "B3": 37,
-   "B3-open": 37
+   "B1": 394,
+   "B2": 378,
+   "B3": 55,
+   "B3-open": 55
   },
   "F7_leaks_after_reconcile": 0,
   "F7_undetected": 0,
@@ -44,9 +44,9 @@
  },
  "performance": {
   "hybrid_hashing": {
-   "p50_pre_generation": 1.66,
-   "p95_pre_generation": 2.39,
-   "p95_total": 2.49
+   "p50_pre_generation": 1.65,
+   "p95_pre_generation": 2.6,
+   "p95_total": 2.75
   }
  }
 }

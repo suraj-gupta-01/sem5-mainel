@@ -6,9 +6,10 @@
  "corpus_sha256": "e6de1c703c35a9de215b63cc364cbb7cd7b12b383eba3c59118c548662e8060f",
  "golden": "eval/golden_v2.jsonl",
  "golden_sha256": "e0d744ffcf10e80792eda13d24ab803880c64541c55cf148fe61b25e3e9d4737",
- "git_commit": "e86e4ed289f77c3ad3d4a24f7e1308bbfec263d3",
+ "git_commit": "2354e22ce8dffac4596a05dea22f41f11e3641bd",
+ "git_dirty": false,
  "python": "3.11.15",
  "versions_yaml_sha256": "93bd8f52ae6decc9e89ea38226a70ea99aaec26802b6d4339457a79e0ed5d6d4",
- "started": "2026-12-16T21:22:11Z",
- "seconds": 6.5
+ "started": "2026-12-16T21:32:04Z",
+ "seconds": 5.9
 }

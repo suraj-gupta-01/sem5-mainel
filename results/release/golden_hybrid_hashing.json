@@ -34,9 +34,9 @@
   "canary_leaks": 0
  },
  "latency_ms": {
-  "p50_pre_generation": 1.66,
-  "p95_pre_generation": 2.39,
-  "p95_total": 2.49
+  "p50_pre_generation": 1.65,
+  "p95_pre_generation": 2.6,
+  "p95_total": 2.75
  },
  "versions": {
   "prompt": "answer-v1",
