@@ -1,0 +1,32 @@
+# Full study (PRD "Evaluation plan"): python -m authz_rag.experiment --config eval/experiment.toml --out results/v1
+name = "v1-full"
+seed = 1
+
+[security]
+rates = [0.01, 0.05, 0.10]       # share of the 120 documents corrupted, per fault class
+seeds = [1, 2, 3]
+docs_per_tenant = 24             # 5 factories -> 120 documents, half confidential with canaries
+ablations = true                 # HMAC, late binding, auto-quarantine, cache, strong vs bounded T
+revocation = true
+f7 = true
+
+[retrieval]
+golden = "eval/golden_v2.jsonl"
+llm = "stub"                     # "groq" with GROQ_API_KEY for real generation metrics
+judge = "lexical"                # "llm" for RAGAS-style judgements (needs a real llm)
+
+[[retrieval.configs]]
+name = "dense_hashing"
+hybrid = false
+
+[[retrieval.configs]]
+name = "hybrid_hashing"
+
+[[retrieval.configs]]
+name = "hybrid_bge"
+embedder = "st:BAAI/bge-small-en-v1.5"
+
+[[retrieval.configs]]
+name = "hybrid_bge_rerank"
+embedder = "st:BAAI/bge-small-en-v1.5"
+reranker = "ce:BAAI/bge-reranker-base"

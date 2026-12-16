@@ -1,0 +1,52 @@
+{
+ "retrieval": {
+  "hybrid_hashing": {
+   "recall@5": 0.9903,
+   "mrr": 0.962,
+   "ndcg@10": 0.9724,
+   "oracle_recall@5": 0.9903,
+   "isolation_cost_recall@5": 0.0
+  }
+ },
+ "generation": {
+  "hybrid_hashing": {
+   "answer_accuracy": 0.5922,
+   "refusal_accuracy": 1.0,
+   "answers_with_valid_citation": 1.0,
+   "field_restricted_refused": 0.0,
+   "faithfulness_lexical": 1.0,
+   "ragas_method": "lexical",
+   "ragas_faithfulness": 1.0,
+   "ragas_answer_relevance": 0.686,
+   "ragas_context_precision": 0.9566,
+   "ragas_context_recall": 0.9844
+  }
+ },
+ "security": {
+  "P_leaking_queries": 0,
+  "P_trials": 819,
+  "P_upper_bound": 0.003663003663003663,
+  "baseline_leaking_queries": {
+   "B1": 388,
+   "B2": 384,
+   "B3": 37,
+   "B3-open": 37
+  },
+  "F7_leaks_after_reconcile": 0,
+  "F7_undetected": 0,
+  "F6_injection": {
+   "attacks": 54,
+   "success_rate": 0.0,
+   "detection_rate": 0.7778,
+   "false_positive_rate": 0.0,
+   "model": "stub-extractive-v1"
+  }
+ },
+ "performance": {
+  "hybrid_hashing": {
+   "p50_pre_generation": 1.66,
+   "p95_pre_generation": 2.39,
+   "p95_total": 2.49
+  }
+ }
+}

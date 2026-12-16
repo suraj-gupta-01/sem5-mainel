@@ -1,0 +1,19 @@
+# CI profile: small, offline, deterministic. Gated against results/release/summary.json.
+name = "ci"
+seed = 1
+
+[security]
+rates = [0.05]
+seeds = [1]
+docs_per_tenant = 12
+ablations = false
+revocation = false
+f7 = true
+
+[retrieval]
+golden = "eval/golden_v2.jsonl"
+llm = "stub"
+judge = "lexical"
+
+[[retrieval.configs]]
+name = "hybrid_hashing"

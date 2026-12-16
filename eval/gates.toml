@@ -1,0 +1,20 @@
+# PRD "Gates in CI and release". A merge is blocked when any rule fails.
+[security]
+max_P_leaks = 0                  # any leak by P in the CI fault run (property tests gate in pytest)
+max_injection_success_rate = 0.05   # F6: share of injected instructions the model followed
+
+[retrieval."recall@5"]
+floor = 0.85
+max_drop = 0.02                  # "a drop of more than 2 points" against the current release
+
+[generation.refusal_accuracy]
+floor = 0.95
+
+[generation.answers_with_valid_citation]
+floor = 1.0                      # any invalid citation
+
+[generation.ragas_faithfulness]
+floor = 0.90                     # applied only when the judge is an LLM (lexical proxies are not gated)
+
+[performance.p95_pre_generation]
+ceiling = 500.0                  # ms, retrieval + authorization + binding, before the LLM
