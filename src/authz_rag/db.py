@@ -69,9 +69,23 @@ CREATE TABLE IF NOT EXISTS chunks (
   doc_id      TEXT NOT NULL,
   seq         INTEGER NOT NULL,
   text        TEXT NOT NULL,
-  revision_id TEXT
+  revision_id TEXT,
+  section     TEXT NOT NULL DEFAULT '',
+  page        INTEGER
 );
 CREATE INDEX IF NOT EXISTS chunks_doc ON chunks(doc_id);
+CREATE TABLE IF NOT EXISTS doc_meta (
+  doc_id         TEXT PRIMARY KEY,
+  title          TEXT NOT NULL,
+  revision       TEXT,
+  ocr            INTEGER NOT NULL DEFAULT 0,
+  ocr_confidence REAL,
+  review_pages   TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS kv (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS audit_decisions (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   ts         REAL NOT NULL,

@@ -21,12 +21,22 @@ class Settings:
     embed_dim: int = 384
 
     # chunking
-    chunk_words: int = 120
+    chunk_words: int = 120               # legacy word-window chunker (plain `ingest(text)`)
     chunk_overlap: int = 20
+    chunk_tokens: int = 300              # structure-aware chunker (L3.1)
+    chunk_overlap_pct: float = 0.15
 
     # retrieval
     k: int = 5
     overfetch: int = 3                   # k' = k * overfetch candidates before authorization
+
+    # generation (L1)
+    llm_provider: str = "stub"           # "stub" | "groq" | "ollama"
+    llm_model: str = ""                  # "" = provider default
+    llm_base_url: str = ""
+    llm_timeout_s: float = 30.0
+    prompt_version: str = "answer-v1"    # file in authz_rag/prompts/
+    refusal_min_score: float = 0.10      # top released score below this -> refusal (L1.5)
 
     # integrity layer switches (ablations)
     hmac_enabled: bool = True

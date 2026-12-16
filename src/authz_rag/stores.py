@@ -13,11 +13,54 @@ class ContentStore:
     def __init__(self, db: Database):
         self.db = db
 
-    def put_chunks(self, doc_id: str, chunks: list[tuple[str, int, str]], revision_id: str = "r1") -> None:
+    def put_chunks(self, doc_id: str, chunks: list[tuple], revision_id: str = "r1") -> None:
+        """chunks: (chunk_id, seq, text) or (chunk_id, seq, text, section, page)."""
+        rows = [(*c, "", None)[:5] for c in chunks]
         with self.db.tx() as c:
             c.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
-            c.executemany("INSERT INTO chunks (chunk_id, doc_id, seq, text, revision_id) VALUES (?, ?, ?, ?, ?)",
-                          [(cid, doc_id, seq, text, revision_id) for cid, seq, text in chunks])
+            c.executemany("INSERT INTO chunks (chunk_id, doc_id, seq, text, revision_id, section, page)"
+                          " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                          [(cid, doc_id, seq, text, revision_id, sec or "", page)
+                           for cid, seq, text, sec, page in rows])
+
+    def put_meta(self, doc_id: str, title: str, revision: Optional[str], ocr: bool = False,
+                 ocr_confidence: Optional[float] = None, review_pages: Iterable[int] = ()) -> None:
+        self.db.execute("INSERT OR REPLACE INTO doc_meta VALUES (?, ?, ?, ?, ?, ?)",
+                        (doc_id, title, revision, int(ocr), ocr_confidence, json.dumps(list(review_pages))))
+
+    def embedding_inputs(self, chunk_ids: Iterable[str]) -> dict[str, str]:
+        """chunk_id -> context header + text, the string that is embedded (L3.2)."""
+        from .chunking import context_header
+        ids = list(dict.fromkeys(chunk_ids))
+        if not ids:
+            return {}
+        ph = ",".join("?" * len(ids))
+        rows = self.db.query("SELECT c.chunk_id, c.text, c.section, m.title, m.revision FROM chunks c"
+                             f" LEFT JOIN doc_meta m ON m.doc_id = c.doc_id WHERE c.chunk_id IN ({ph})", ids)
+        return {r["chunk_id"]: (context_header(r["title"], r["section"], r["revision"]) + "\n" + r["text"]
+                                if r["title"] else r["text"]) for r in rows}
+
+    def citations(self, chunk_ids: Iterable[str]) -> dict[str, dict]:
+        """chunk_id -> citation fields from the trusted store (never from the index payload)."""
+        ids = list(dict.fromkeys(chunk_ids))
+        if not ids:
+            return {}
+        ph = ",".join("?" * len(ids))
+        rows = self.db.query("SELECT c.chunk_id, c.doc_id, c.section, c.page, m.title, m.revision FROM chunks c"
+                             f" LEFT JOIN doc_meta m ON m.doc_id = c.doc_id WHERE c.chunk_id IN ({ph})", ids)
+        return {r["chunk_id"]: {"chunk_id": r["chunk_id"], "doc_id": r["doc_id"], "title": r["title"] or r["doc_id"],
+                                "revision": r["revision"], "section": r["section"], "page": r["page"]}
+                for r in rows}
+
+    def corpus(self) -> list[tuple[str, str]]:
+        return [(r[0], r[1]) for r in self.db.query("SELECT chunk_id, text FROM chunks")]
+
+    def get_kv(self, key: str) -> Optional[str]:
+        r = self.db.query("SELECT value FROM kv WHERE key = ?", (key,))
+        return r[0][0] if r else None
+
+    def set_kv(self, key: str, value: str) -> None:
+        self.db.execute("INSERT OR REPLACE INTO kv VALUES (?, ?)", (key, value))
 
     def get_texts(self, chunk_ids: Iterable[str]) -> dict[str, str]:
         ids = list(chunk_ids)

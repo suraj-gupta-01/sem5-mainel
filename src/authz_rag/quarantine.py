@@ -64,7 +64,8 @@ class QuarantineManager:
         self.index.delete_doc(self.s.collection, rec.doc_id)  # drop any stray/forged points
         if not ordered:
             return 0
-        vecs = self.embedder.embed([t for _, t in ordered])
+        inputs = self.content.embedding_inputs(cid for cid, _ in ordered)
+        vecs = self.embedder.embed([inputs[cid] for cid, _ in ordered])
         self.index.upsert(self.s.collection, [
             (cid, v, trusted_payload(cid, rec, self.signer, None if self.s.late_binding else t))
             for (cid, t), v in zip(ordered, vecs)])
