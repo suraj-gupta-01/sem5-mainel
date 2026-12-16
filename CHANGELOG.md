@@ -18,7 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com); commits follow Conventio
 - `GET /v1/ledger/verify/{doc_id}`, `GET /v1/ledger/root/{day}`, `POST /v1/ledger/reconcile`; `/v1/policy/*`.
 - DPDP erasure helper: deleting a document's salt unlinks its on-chain history.
 - Hyperledger Fabric: TypeScript chaincode (same endorsement and transition rules), Node gateway bridge,
-  `FabricLedger` adapter, `ledger/fabric/network.sh`.
+  `FabricLedger` adapter, `ledger/fabric/network.sh`; deployed as chaincode-as-a-service (peers need no Docker
+  socket) and verified live on a Fabric 2.5.10 test network.
 - Observability (L7.1-L7.3): one trace per answer with spans rewrite, retrieve, authorize, bind, rerank,
   prompt build, generate, cite-check (OTLP export); text-free JSON answer log; Prometheus metrics for
   canary leaks, denies by reason, 503s, latency, cache hits, quarantines, refusals, empty retrievals,

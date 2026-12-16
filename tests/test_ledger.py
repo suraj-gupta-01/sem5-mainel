@@ -264,7 +264,21 @@ def test_live_fabric():
     s = _fabric_world(os.environ["FABRIC_GATEWAY_URL"])
     assert s.ledger.verify(SOP)["agrees"]
     s.policy.revoke(SOP, AclEntry("role", "F1:admin"))
+    s.policy.grant(SOP, AclEntry("user", "f1_op"))                  # endorsed by F1 + platform on Fabric
     assert s.ledger.verify(SOP)["agrees"] and s.ledger_reconciler.run()["mismatched"] == []
+    fab, ref = s.ledger.ledger, s.ledger.doc_ref(SOP)
+    last = fab.history(ref)[-1]
+    k = Keyring(s.settings.signing_seed)
+    good = dict(doc_ref=ref, event="grant", acl_hash="e" * 64, prev_version=last.policy_version, prev_acl_hash=last.acl_hash,
+                policy_version=last.policy_version + 1)
+    forged = Keyring("attacker").sign(ev(**good))                   # chaincode checks tenant signatures
+    with pytest.raises(EndorsementError):
+        fab.anchor(forged)
+    with pytest.raises(LedgerConflict):                             # chaincode checks the starting state
+        fab.anchor(k.sign(ev(**{**good, "prev_version": last.policy_version - 1})))
+    s.db.execute("INSERT INTO acl_entries (doc_id, principal_type, principal_id) VALUES (?, 'tenant', 'F2')", (SOP,))
+    assert s.ledger_reconciler.run()["mismatched"] == [SOP]           # silent edit caught against Fabric
+    assert s.answerer.ask(U["f2_eng"], TQ).refused
 
 
 def test_legit_change_cannot_launder_a_silent_edit(w):

@@ -103,11 +103,13 @@ registry database was caught by the ledger reconciler; `IntegrityViolation` and 
 reached Alertmanager; Grafana loaded the 12-panel dashboard; Jaeger showed one trace per `/v1/ask` with
 the eight PRD spans.
 
-### Blocked
+### Fabric (verified live, 17 Dec 2026)
+Fabric 2.5.10 test network, chaincode as a service, `AND(Org1, Org2)` endorsement. `test_live_fabric` passes against it: anchoring through grant/revoke, a forged tenant signature and an out-of-order transition rejected by the chaincode, and a silent registry edit caught by the reconciler and refused at answer time. Run it with `FABRIC_SAMPLES=<space-free path> make fabric-up`, start `ledger/fabric/gateway`, then `FABRIC_GATEWAY_URL=http://localhost:8801 pytest -k live_fabric`.
+
+### Not done
 | Item | What exists | What is missing |
 |---|---|---|
-| **Fabric network live** | TypeScript chaincode (endorsement table + compare-and-swap, unit-tested against a Python-signed fixture), Node gateway bridge, `FabricLedger` adapter (protocol-tested), `ledger/fabric/network.sh`, live test `FABRIC_GATEWAY_URL=... pytest -k live_fabric` | **Not run**: installing Fabric needs Hyperledger's `install-fabric.sh`, which auto mode blocked; needs the user's approval or the user runs it. PRD fallback applies meanwhile: Phase 3 ships on the hash-chain ledger |
-| One Fabric org per tenant | The test network has Org1 (platform) and Org2 | Per-tenant orgs need a custom network config; today tenant consent is enforced by Ed25519 signatures checked in chaincode, not by Fabric org endorsement |
+| One Fabric org per tenant | The test network has Org1 (platform) and Org2; both must endorse | Per-tenant orgs need a custom network config; today tenant consent is enforced by Ed25519 signatures checked in chaincode, not by Fabric org endorsement |
 | Auditor verifies from their own node | Hash chain: daily Merkle root at `/v1/ledger/root/{day}` | Auditor peer on Fabric; pilot step "one auditor verifies a document's history" (team) |
 
 ### Partial
