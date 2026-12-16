@@ -45,13 +45,14 @@ class IntegrityGateway:
 
         try:
             epoch = self.epochs.current()
+            shared = self.registry.shared_with(subject)
         except RegistryError as e:
             raise self._fail(rid, subject, f"epoch: {e}") from e
         t["epoch"] = time.perf_counter()
 
         vec = self.embedder.embed([text])[0]
         cands = self.index.search(self.s.collection, vec, limit=k * self.s.overfetch,
-                                  tenant_hint=subject.tenant_id)  # hint only; never trusted
+                                  tenant_hint=subject.tenant_id, extra_doc_ids=shared)  # hint only; never trusted
         t["search"] = time.perf_counter()
 
         hints = [(hint_from_payload(p), score, p) for p, score in cands]

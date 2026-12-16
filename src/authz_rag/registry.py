@@ -203,6 +203,23 @@ class PolicyRegistry:
                              f" WHERE (doc_id, policy_version) IN (VALUES {ph})", [x for p in pairs for x in p])
         return {(r[0], r[1]): r[2] for r in rows}
 
+    def shared_with(self, s: Subject) -> list[str]:
+        """Active docs owned by another tenant whose ACL names this subject: cross-tenant grants.
+        Used only to widen the index pre-filter hint; every candidate is still re-authorized."""
+        mode = self._apply_fault()
+        if mode == "malformed":
+            raise RegistryError("malformed shared-docs response")
+        if mode == "empty":
+            return []
+        rows = self.db.query(
+            "SELECT DISTINCT a.doc_id FROM acl_entries a JOIN documents d ON d.doc_id = a.doc_id"
+            " WHERE d.owner_tenant != ? AND d.status = 'active' AND ("
+            " (a.principal_type = 'user' AND a.principal_id = ?) OR (a.principal_type = 'tenant' AND a.principal_id = ?)"
+            " OR (a.principal_type = 'department' AND a.principal_id = ?)"
+            " OR (a.principal_type = 'role' AND a.principal_id = ?))",
+            (s.tenant_id, s.user_id, s.tenant_id, f"{s.tenant_id}:{s.department}", f"{s.tenant_id}:{s.role}"))
+        return [x[0] for x in rows]
+
     def list_documents(self) -> list[PolicyRecord]:
         ids = [r[0] for r in self.db.query("SELECT doc_id FROM documents")]
         return list(self.get_policies(ids).values()) if ids else []

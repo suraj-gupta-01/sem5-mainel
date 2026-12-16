@@ -38,12 +38,16 @@ class VectorIndex:
             self.client.upsert(collection, pts, wait=True)
 
     def search(self, collection: str, vector: list[float], limit: int,
-               tenant_hint: Optional[str] = None) -> list[tuple[dict, float]]:
+               tenant_hint: Optional[str] = None, extra_doc_ids: Optional[list[str]] = None
+               ) -> list[tuple[dict, float]]:
         if not self.client.collection_exists(collection):
             return []
         flt = None
         if tenant_hint is not None:
-            flt = qm.Filter(must=[qm.FieldCondition(key="tenant_id", match=qm.MatchValue(value=tenant_hint))])
+            conds = [qm.FieldCondition(key="tenant_id", match=qm.MatchValue(value=tenant_hint))]
+            if extra_doc_ids:   # cross-tenant grants: own tenant OR explicitly shared docs
+                conds.append(qm.FieldCondition(key="doc_id", match=qm.MatchAny(any=list(extra_doc_ids))))
+            flt = qm.Filter(should=conds) if len(conds) > 1 else qm.Filter(must=conds)
         res = self.client.query_points(collection, query=vector, query_filter=flt, limit=limit, with_payload=True)
         return [(p.payload or {}, float(p.score)) for p in res.points]
 
