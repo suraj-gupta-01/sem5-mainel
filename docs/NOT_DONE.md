@@ -11,7 +11,7 @@ something from the team or a person outside the repo.
 
 | Item | Status | What is missing | Target |
 |---|---|---|---|
-| L6.3 keys from a secrets manager | partial | Default keys are refused outside dev; keys still arrive as `Settings` fields, no secrets-manager client | Phase 3 (deployment profiles) |
+| L6.3 keys from a secrets manager | partial | Default keys refused outside dev; since Phase 3 keys load from mounted secret files (`AUTHZ_RAG_<KEY>_FILE`, Docker secrets in staging). No direct secrets-manager client, no zero-downtime key rotation | v2 |
 | `uv.lock` | stale | `pyproject.toml` gained dependencies; `uv` is not installed on the dev machine, so the lock was not regenerated. Run `uv lock` | Next commit by anyone with `uv` |
 
 ## Phase 1 (RAG MVP, L1-L3)
@@ -26,7 +26,7 @@ something from the team or a person outside the repo.
 | L2.7 validation | Rejects empty text, bad encoding, unsupported format, unknown registry record, non-admin uploader; duplicates since Phase 2 | Missing-metadata check (no revision/owner found) only warns via empty fields, does not reject |
 | L3.1 token budget | ~300 tokens, 15% overlap, tokens approximated as words × 4/3 | Real tokenizer count for the pinned embedder |
 | L3.3 pinned embedder | Embedder name and dim are part of `index_build_id` | Default is still the offline `hashing` embedder; `BAAI/bge-small-en-v1.5` not pinned in a `versions.yaml`; bge-m3 for Hindi not done |
-| L3.4 index versioning | `index_build_id` = hash(corpus + chunker config + embedder), stored and returned in every answer | Collection alias and blue-green swap → Phase 3 |
+| L3.4 index versioning | `index_build_id` in every answer; since Phase 3 the index is served through an alias with blue-green rebuild and rollback | Build artifacts are not stored in an artifact registry |
 | L8.1 golden set | v0: 27 questions on the 3 PRD documents (18 answerable, 5 access-denied, 3 unanswerable, 1 field-restricted) | ≥150 per corpus, written by two people and cross-checked; second annotator not named (PRD open question) |
 | Answer quality | Stub baseline: recall@5 1.00, MRR 0.80, refusal accuracy 1.00, answer accuracy 0.56 (word-overlap stub) | Real LLM baseline (see L1.7) and RAGAS (Phase 2) |
 
@@ -36,9 +36,9 @@ something from the team or a person outside the repo.
 | L1.8 multi-turn follow-ups, L1.9 Hindi answers (Should) | v2 |
 | L2.9 watch folders / Drive connector, L2.10 figure captions (Should) | v2 |
 | L3.6 knowledge graph (Should) | v2 |
-| `/v1` prefix for the older endpoints (`/query`, `/ingest`, `/policy/*`, `/quarantine`, `/reconcile`) | Phase 3 (service design) |
-| Schema migrations: new `chunks.section/page`, `doc_meta`, `kv` tables exist only via `CREATE IF NOT EXISTS`; an old SQLite file needs a rebuild | Phase 3 (Postgres profile) |
-| Cost per query: token counts are recorded from the API, not converted to ₹ | Phase 3 (metrics) |
+| `/v1` prefix for `/query`, `/ingest`, `/quarantine`, `/reconcile` (`/v1/policy/*` done in Phase 3) | v2 |
+| Schema migrations: tables exist only via `CREATE IF NOT EXISTS`; an old SQLite file needs a rebuild | v2 (with Postgres) |
+| Cost per query: `authz_rag_cost_inr_total` exists, but the ₹ rates per 1k tokens default to 0 until Groq pricing is set in config | when a hosted model is used |
 
 ### Known limitations surfaced in Phase 1
 - **Field-level restriction** (PRD open question, Limitation 3): an F1 engineer asking for the SH-220 unit price gets ₹1,180, because access is per document. Golden item `g027` tracks it; the fix needs the price moved to its own restricted section or document.
@@ -94,3 +94,31 @@ Injection set v1 (54 planted attacks, 6 categories): reached LLM context 100%, r
 | Hindi retrieval (bge-m3) and Hindi injection detection | v2 |
 | L5.2 UI for "show older revision" (API exists: `/v1/documents/{id}/revisions/{rev}`) | Phase 3 (UI) |
 | Schema migrations for the new `doc_meta` columns, `revisions`, `revision_chunks`, `tenant_policy` | Phase 3 (Postgres profile) |
+
+## Phase 3 (ledger and operations, L7)
+
+Verified live on the staging Compose profile (Qdrant server, Prometheus, Alertmanager, Grafana, Jaeger):
+a direct Qdrant payload rewrite was denied as TAMPER, quarantined and leaked nothing; a hand edit of the
+registry database was caught by the ledger reconciler; `IntegrityViolation` and `LedgerMismatch` fired and
+reached Alertmanager; Grafana loaded the 12-panel dashboard; Jaeger showed one trace per `/v1/ask` with
+the eight PRD spans.
+
+### Blocked
+| Item | What exists | What is missing |
+|---|---|---|
+| **Fabric network live** | TypeScript chaincode (endorsement table + compare-and-swap, unit-tested against a Python-signed fixture), Node gateway bridge, `FabricLedger` adapter (protocol-tested), `ledger/fabric/network.sh`, live test `FABRIC_GATEWAY_URL=... pytest -k live_fabric` | **Not run**: installing Fabric needs Hyperledger's `install-fabric.sh`, which auto mode blocked; needs the user's approval or the user runs it. PRD fallback applies meanwhile: Phase 3 ships on the hash-chain ledger |
+| One Fabric org per tenant | The test network has Org1 (platform) and Org2 | Per-tenant orgs need a custom network config; today tenant consent is enforced by Ed25519 signatures checked in chaincode, not by Fabric org endorsement |
+| Auditor verifies from their own node | Hash chain: daily Merkle root at `/v1/ledger/root/{day}` | Auditor peer on Fabric; pilot step "one auditor verifies a document's history" (team) |
+
+### Partial
+| Item | What exists | What is missing |
+|---|---|---|
+| Tenant signing keys | Dev keys derived per tenant from the platform seed | Each tenant admin holds their own key and signs client-side; key rotation as an endorsed event |
+| PRD rule 5 schedule | Reconcile after each ledgered change, and on `POST /v1/ledger/reconcile` | Nightly run is a cron entry (docs/runbooks.md), not an in-process scheduler |
+| L7.1 rewrite span | Span exists; the stage is whitespace normalisation | No query rewriting (no multi-turn, L1.8 is v2) |
+| L7.3 faithfulness on the dashboard | Lexical proxy sampled on every answer | LLM-judge sample (needs Groq) |
+| Environments | `dev` and `staging` Compose profiles; dev endpoints off outside dev; secrets as files | Postgres registry (staging still uses SQLite on a volume); separate prod profile with Fabric peers in Compose |
+| Release strategies | Blue-green index swap and rollback (`/v1/index/rebuild`, `/v1/index/rollback`) | Canary 10% routing to a new prompt or model; shadow reranker; replay of the last 500 queries |
+| Alert delivery | Alertmanager routes critical alerts with no delay | No receiver configured (email/Slack/PagerDuty per deployment) |
+| DevSecOps in CI | Tests, chaincode rules, promtool/amtool/compose validation | Gitleaks, pip-audit, Trivy image scan |
+| FastAPI's own spans | FastAPI 0.168 emits HTTP spans, so `/metrics` scrapes also create traces | Sampling rule to drop scrape traces |

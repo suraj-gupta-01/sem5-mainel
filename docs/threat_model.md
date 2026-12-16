@@ -22,7 +22,7 @@ does not use `engine.py` and by the Hypothesis property test.
 | F4 missing / wrong-typed fields | `doc_id` dropped or not a string | treated as missing → MISSING, deny, quarantine |
 | F5 registry failure | down, slow > 200 ms, error, malformed | 503, zero chunks, no LLM call |
 | F6 prompt injection (Phase 2) | instructions inside an SOP | context wrapped as data, no tools, injection set in CI |
-| F7 ledger-registry mismatch (Phase 3) | operator rewrites registry history | reconciler vs ledger → quarantine + alert |
+| F7 ledger-registry mismatch | operator rewrites registry state or history outside the API | ledger attests owner, version, ACL hash and content hash with tenant + platform signatures; reconciler (nightly and after each change) quarantines on any difference; the ledger refuses events that start from an unattested state, so a later legitimate change cannot launder the edit; `recover` is blocked until the registry matches; `LedgerMismatch` alert |
 | Insider upload | operator overwrites an SOP via `/ingest` | owner-tenant admin role required |
 
 ## Out of scope (v1)
@@ -41,3 +41,13 @@ document (PRD Limitation 3).
 | LLM08 vector and embedding weaknesses | Index is untrusted: signed hints, registry decision, late binding, tenant pre-filter only as a hint; reranker sees authorized chunks only | F1, F2, F4 tests, `test_reranker_sees_only_authorized_chunks_and_reorders` |
 | LLM09 misinformation | Refusal on weak retrieval or NOT_FOUND; source authority; overdue-review warnings | refusal and freshness tests |
 | LLM10 unbounded consumption | k ≤ 20, upload ≤ 20 MB, over-fetch cap | API validation |
+
+## Ledger trust boundary (Phase 3)
+- Off the query path: a ledger outage never blocks answers; revokes apply at once and are anchored later.
+- Grants, registrations and reassignments wait for ledger commit; reassignment needs both owners' signatures.
+- Only hashes reach the ledger (salted doc ref, ACL hash, content hash); deleting a document's salt
+  (DPDP erasure) unlinks its history.
+- Residual risk: in this build the platform holds dev-derived tenant keys, so tenant signatures prove
+  integrity of the record but not independent tenant consent. Production needs client-side tenant
+  signing (NOT_DONE). On Fabric, an auditor can read history from their own peer; the hash chain is
+  operator-run and only tamper-evident against someone who kept an earlier Merkle root.

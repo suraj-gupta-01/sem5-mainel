@@ -2,7 +2,40 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com); commits follow Conventional Commits.
 
-## [Unreleased] — Phase 2: retrieval and governance (L4-L6)
+## [Unreleased] — Phase 3: ledger and operations (L7)
+
+### Added
+- Ownership ledger (PRD section 7, L5.6): `LedgerAdapter` with `anchor`, `history`, `verify`; hash-chain
+  adapter with daily Merkle root; hashes only on chain (salted doc ref, ACL hash, content hash).
+- Endorsement: Ed25519 signatures checked by the ledger; register/revise/grant need owner tenant +
+  platform, reassign needs old owner + new owner + platform.
+- Asymmetric commit: grant, register and reassign are anchored before they take effect (202 queued when
+  the ledger is down); revoke, retire, quarantine and recover apply at once and are anchored later.
+- Compare-and-swap transitions: every event names the attested state it starts from and the ledger refuses
+  any other, so a registry edited outside the API cannot be laundered by a later change (409).
+- Ledger reconciler (F7): after each change and on demand; mismatch quarantines with reason `LEDGER`;
+  recovery is blocked while the registry and ledger disagree.
+- `GET /v1/ledger/verify/{doc_id}`, `GET /v1/ledger/root/{day}`, `POST /v1/ledger/reconcile`; `/v1/policy/*`.
+- DPDP erasure helper: deleting a document's salt unlinks its on-chain history.
+- Hyperledger Fabric: TypeScript chaincode (same endorsement and transition rules), Node gateway bridge,
+  `FabricLedger` adapter, `ledger/fabric/network.sh`.
+- Observability (L7.1-L7.3): one trace per answer with spans rewrite, retrieve, authorize, bind, rerank,
+  prompt build, generate, cite-check (OTLP export); text-free JSON answer log; Prometheus metrics for
+  canary leaks, denies by reason, 503s, latency, cache hits, quarantines, refusals, empty retrievals,
+  thumbs, tokens, cost, faithfulness, ledger mismatches; `/metrics`; `POST /v1/feedback`.
+- Alerts (L7.4): canary leak, TAMPER/MISMATCH, ledger mismatch, 503s, faithfulness, refusals, empty
+  retrievals, p95 latency; Alertmanager routing; Grafana dashboard (12 panels).
+- Blue-green index (L3.4): queries go through an alias; `POST /v1/index/rebuild` fills a new build from the
+  trusted stores, checks it and swaps atomically; `POST /v1/index/rollback`.
+- Deployment: Dockerfile; Compose profiles `dev` and `staging`; Qdrant server support; settings from
+  `AUTHZ_RAG_*` variables with `_FILE` secrets; `versions.yaml`; `docs/runbooks.md`.
+- CI: chaincode tests and deploy-config validation jobs.
+
+### Changed
+- Every Qdrant collection is an alias over a physical build (`chunks` → `chunks__0`); rebuild old local indexes.
+- New dependencies: `prometheus-client`, `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http`.
+
+## [Phase 2] — retrieval and governance (L4-L6)
 
 ### Added
 - Hybrid retrieval (L4.1, L3.7): BM25 as Qdrant sparse vectors (IDF modifier) in the same collection as
