@@ -395,10 +395,18 @@ def create_app(sys_: System, *, dev_tokens: bool = False, dev: Optional[bool] = 
 
 
 def _seeded() -> System:
+    """The demo world. It anchors to a hash-chain ledger by default, so the console can show the ledger
+    step; AUTHZ_RAG_LEDGER=none|fabric overrides it (fabric expects the gateway on AUTHZ_RAG_LEDGER_URL)."""
+    from .config import Settings
     from .demo import seed
     from .system import build_system
-    s = build_system()
+    st = Settings(ledger=os.environ.get("AUTHZ_RAG_LEDGER", "hashchain"))
+    if os.environ.get("AUTHZ_RAG_LEDGER_URL"):
+        st.ledger_url = os.environ["AUTHZ_RAG_LEDGER_URL"]
+    s = build_system(st)
     seed(s)
+    if s.ledger is not None:
+        s.ledger.backfill()
     return s
 
 
