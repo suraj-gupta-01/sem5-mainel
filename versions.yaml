@@ -2,7 +2,7 @@
 # A change here is a gated release: rerun the golden set, injection set and fault tests.
 prompt: answer-v1
 llm:
-  hosted: { provider: groq, model: llama-3.3-70b-versatile }
+  hosted: { provider: groq, model: openai/gpt-oss-120b }   # llama-3.3-70b retired by Groq (Dec 2026)
   local: { provider: ollama, model: "llama3.1:8b" }
   test: stub-extractive-v1
 embedder:

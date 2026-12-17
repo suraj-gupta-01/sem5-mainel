@@ -194,3 +194,27 @@ def test_groq_client_backs_off_on_rate_limit_and_reads_key_file(tmp_path, monkey
     g = llm.get_generator(Settings(llm_provider="groq"))
     assert g.generate("s", "u").text == "ok"
     assert sleeps == [0.5, 0.5] and calls == ["Bearer test-key-123"] * 3
+
+
+def test_alternate_citation_brackets_are_normalised_but_still_checked():
+    from authz_rag.rag import normalize_citations
+    assert normalize_citations("333 Nm【F1-SOP-014-c004】 and【X-c1†L1-L3】") == "333 Nm[F1-SOP-014-c004] and[X-c1]"
+
+    class Fixed:
+        model = "fixed"
+
+        def __init__(self, reply):
+            self.reply = reply
+
+        def generate(self, system, user):
+            return Generation(self.reply)
+
+    u = {x.user_id: x for x in __import__("authz_rag.demo", fromlist=["USERS"]).USERS}
+    q = "What torque do I use on the HP-400 clamp bolts?"
+    s = build_system(S, generator=Fixed("Torque is 333 Nm【F1-SOP-014-c004】."))
+    seed_prd(s)
+    r = s.answerer.ask(u["f1_eng"], q)
+    assert not r.refused and [c["chunk_id"] for c in r.citations] == ["F1-SOP-014-c004"]
+    s = build_system(S, generator=Fixed("Torque is 333 Nm【F2-POL-003-c000】."))   # not released to f1_eng
+    seed_prd(s)
+    assert s.answerer.ask(u["f1_eng"], q).refused

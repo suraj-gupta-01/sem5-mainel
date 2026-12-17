@@ -137,7 +137,7 @@ def get_generator(s: Settings) -> Generator:
         if not key:
             raise ValueError("llm_provider='groq' needs GROQ_API_KEY or GROQ_API_KEY_FILE")
         return OpenAICompatGenerator(s.llm_base_url or "https://api.groq.com/openai/v1",
-                                     s.llm_model or "llama-3.3-70b-versatile", key, s.llm_timeout_s)
+                                     s.llm_model or "openai/gpt-oss-120b", key, s.llm_timeout_s)
     if s.llm_provider == "ollama":
         return OpenAICompatGenerator(s.llm_base_url or "http://localhost:11434/v1",
                                      s.llm_model or "llama3.1:8b", None, s.llm_timeout_s)

@@ -23,6 +23,12 @@ from .stores import AuditLog, ContentStore
 
 REFUSAL = "I could not find this in your documents."
 _CITE = re.compile(r"\[([A-Za-z0-9_.:\-]+)\]")
+# Some models (gpt-oss) cite as 【id】 or 【id†L1-L3】: normalise to [id] before checking citations.
+_ALT_CITE = re.compile(r"【([A-Za-z0-9_.:\-]+)(?:†[^】]*)?】")
+
+
+def normalize_citations(text: str) -> str:
+    return _ALT_CITE.sub(r"[\1]", text)
 
 
 @lru_cache(maxsize=None)
@@ -145,6 +151,7 @@ class Answerer:
         answer = REFUSAL
         if refusal is None:
             assert text is not None
+            text = normalize_citations(text)
             released = {c.chunk_id for c in p.chunks}
             cited = list(dict.fromkeys(m for m in _CITE.findall(text) if m in released))
             cleaned = _CITE.sub(lambda m: m.group(0) if m.group(1) in released else "", text).strip()
