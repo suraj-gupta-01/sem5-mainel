@@ -5,7 +5,7 @@ import type { SystemResult } from "@/api/types";
 export function VerdictTile({ result }: { result: SystemResult }) {
   if (result.leaked > 0) {
     return (
-      <div data-verdict="leak" className="rounded-lg border p-3"
+      <div data-verdict="leak" className="rounded-xl p-3"
         style={{ background: "var(--danger-soft)", borderColor: "var(--danger)", color: "var(--danger)" }}>
         <div className="flex items-center gap-2 text-meta font-semibold"><TriangleAlert className="size-4" aria-hidden />LEAK</div>
         <div className="mt-1 flex items-baseline gap-2">
@@ -22,7 +22,7 @@ export function VerdictTile({ result }: { result: SystemResult }) {
   }
   if (result.error === "AUTHZ_UNAVAILABLE") {
     return (
-      <div data-verdict="failed-closed" className="rounded-lg border p-3"
+      <div data-verdict="failed-closed" className="rounded-xl p-3"
         style={{ background: "var(--danger-soft)", borderColor: "var(--danger)", color: "var(--danger)" }}>
         <div className="flex flex-wrap items-center gap-2 text-meta font-semibold">
           <PowerOff className="size-4" aria-hidden />Failed closed (503)
@@ -37,7 +37,7 @@ export function VerdictTile({ result }: { result: SystemResult }) {
     );
   }
   return (
-    <div data-verdict="no-leak" className="rounded-lg border p-3"
+    <div data-verdict="no-leak" className="rounded-xl p-3"
       style={{ background: "var(--ok-soft)", borderColor: "var(--ok)", color: "var(--ok)" }}>
       <div className="flex items-center gap-2 text-meta font-semibold"><CheckCircle2 className="size-4" aria-hidden />No leak</div>
       <div className="mt-1 flex items-baseline gap-2">

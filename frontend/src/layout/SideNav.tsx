@@ -3,7 +3,7 @@ import {
   BarChart3, ChevronsUpDown, FlaskConical, LogOut, MessageSquareText, Presentation, ScrollText, Settings2,
   ShieldCheck, SlidersHorizontal, Users, X, type LucideIcon,
 } from "lucide-react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useDevMode, useQuarantine } from "@/api/queries";
 import { isAdminRole, isPlatform, useAuth } from "@/auth/useAuth";
 import { TenantChip } from "@/components/TenantChip";
@@ -18,8 +18,8 @@ function NavItem({ item }: { item: Item }) {
   return (
     <NavLink to={item.to} title={item.label}
       className={({ isActive }) => cn(
-        "flex h-8 items-center gap-2.5 rounded-sm px-2.5 text-ui transition-colors duration-150",
-        isActive ? "bg-active text-text" : "text-text-2 hover:bg-active/60 hover:text-text",
+        "flex h-9 items-center gap-2.5 rounded-full px-3 text-ui transition-colors duration-150",
+        isActive ? "bg-surface text-text" : "text-text-2 hover:bg-active hover:text-text",
       )}>
       <Icon aria-hidden className="size-4 shrink-0" strokeWidth={1.5} />
       <span className="nav-label">{item.label}</span>
@@ -47,7 +47,7 @@ function Scope() {
         <ChevronsUpDown aria-hidden className="nav-label size-4 text-text-3" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Content align="start" sideOffset={6} className="z-50 min-w-56 rounded-lg border border-border bg-surface p-1 shadow-overlay">
+        <Menu.Content align="start" sideOffset={6} className="z-50 min-w-56 rounded-xl bg-surface p-1 shadow-overlay">
           <div className="px-2 py-1.5 text-meta text-text-2">
             {subject.role}{subject.department ? ` · ${subject.department}` : ""}
           </div>
@@ -84,8 +84,10 @@ export function SideNav({ onClose }: { onClose?: () => void }) {
   return (
     <nav aria-label="Main" className="side-nav flex h-full flex-col gap-1 px-3 pb-3">
       <div className="flex h-12 items-center gap-2 px-2.5">
-        <Mark />
-        <span className="nav-label text-ui font-semibold">AuthZ Integrity</span>
+        <Link to="/" className="flex items-center gap-2" title="Back to the overview">
+          <Mark />
+          <span className="nav-label display text-[1.25rem]">AuthZ Integrity</span>
+        </Link>
         {onClose ? (
           <button type="button" onClick={onClose} aria-label="Close menu" className="menu-button ml-auto hidden size-9 items-center justify-center rounded-sm">
             <X aria-hidden className="size-5" />

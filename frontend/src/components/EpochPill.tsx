@@ -20,7 +20,7 @@ export function EpochPill({ epoch }: { epoch: number | null | undefined }) {
       <span tabIndex={0} data-testid="epoch-pill"
         className={cn("inline-flex h-6 items-center rounded-xs px-1.5 text-meta text-text-2 transition-colors duration-200",
           flash ? "bg-info-soft" : "bg-transparent")}>
-        Policy epoch&nbsp;<span className="tabular text-text">{epoch ?? "—"}</span>
+        Policy epoch&nbsp;<span className="tabular text-text">{epoch ?? "n/a"}</span>
       </span>
     </Tooltip>
   );

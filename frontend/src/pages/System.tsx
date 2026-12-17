@@ -45,7 +45,7 @@ function NumberField({ id, label, value, min, max, step, onCommit }: {
   };
   return (
     <div className="flex items-center justify-between gap-3">
-      <Label htmlFor={id} className="text-ui text-text">{label} <span className="text-meta text-text-3">({min}–{max})</span></Label>
+      <Label htmlFor={id} className="text-ui text-text">{label} <span className="text-meta text-text-3">({min} to {max})</span></Label>
       <Input id={id} type="number" min={min} max={max} step={step ?? 1} className="w-24 font-mono text-mono tabular" value={draft}
         onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} />
     </div>

@@ -3,7 +3,7 @@ import type { QueryChunk } from "@/api/types";
 import { MonoId } from "./MonoId";
 import { cn } from "./ui/cn";
 
-/** Released text: inside the enforcement boundary (left border --ok). */
+/** Released text: inside the enforcement boundary (a "Released" label in --ok). */
 export function ChunkCard({ chunk }: { chunk: QueryChunk }) {
   const [open, setOpen] = useState(false);
   const [clamped, setClamped] = useState(false);
@@ -13,8 +13,9 @@ export function ChunkCard({ chunk }: { chunk: QueryChunk }) {
     if (el && !open) setClamped(el.scrollHeight > el.clientHeight + 1);
   }, [chunk.text, open]);
   return (
-    <article className="rounded-lg border border-border border-l-[3px] bg-surface p-4" style={{ borderLeftColor: "var(--ok)" }}>
+    <article className="rounded-xl bg-surface-2 p-4">
       <header className="mb-2 flex flex-wrap items-center gap-3">
+        <span className="inline-flex items-center gap-1.5 text-meta font-medium text-ok"><span aria-hidden className="size-1.5 rounded-full bg-ok" />Released</span>
         <MonoId value={chunk.doc_id} copy />
         <MonoId value={chunk.chunk_id} muted />
         <span className="ml-auto font-mono text-mono text-text-2 tabular">score {chunk.score.toFixed(3)}</span>

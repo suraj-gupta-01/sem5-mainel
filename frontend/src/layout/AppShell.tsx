@@ -26,10 +26,10 @@ export function AppShell() {
 
 export function PageHeader({ title, description, action }: { title: string; description: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-page font-semibold tracking-[-0.01em]">{title}</h1>
-        <p className="mt-1 max-w-3xl text-ui text-text-2">{description}</p>
+        <h1 className="display text-[2.5rem] leading-[1.05]">{title}</h1>
+        <p className="mt-2 max-w-3xl text-ui text-text-2">{description}</p>
       </div>
       {action ? <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div> : null}
     </div>
@@ -38,5 +38,5 @@ export function PageHeader({ title, description, action }: { title: string; desc
 
 /** Content inside the sheet: 24px padding, one gutter. */
 export function Page({ children }: { children: React.ReactNode; wide?: boolean }) {
-  return <div className="mx-auto max-w-[1400px] p-6 max-[899px]:p-4">{children}</div>;
+  return <div className="mx-auto max-w-[1400px] px-8 py-8 max-[899px]:p-4">{children}</div>;
 }

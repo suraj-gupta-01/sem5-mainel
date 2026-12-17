@@ -12,7 +12,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[rgba(17,24,39,.32)]" />
         <DialogPrimitive.Content style={{ width }}
-          className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-lg border border-border bg-surface p-6 shadow-overlay">
+          className="fixed left-1/2 top-1/2 z-50 max-h-[85vh] max-w-[92vw] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl bg-surface p-6 shadow-overlay">
           <DialogPrimitive.Title className="text-section font-semibold">{title}</DialogPrimitive.Title>
           {description ? (
             <DialogPrimitive.Description className="mt-1 text-ui text-text-2">{description}</DialogPrimitive.Description>

@@ -32,7 +32,7 @@ function SystemColumn({ system, result }: { system: SystemName; result: SystemRe
   const spec = SYSTEMS[system];
   return (
     <section data-testid={`col-${system}`} aria-label={`${system} ${spec.name}`}
-      className={cn("flex min-w-0 flex-col gap-3 rounded-lg border bg-surface p-3", spec.primary ? "border-primary" : "border-border")}>
+      className={cn("flex min-w-0 flex-col gap-3 rounded-xl p-3", spec.primary ? "bg-surface-2 ring-1 ring-primary" : "bg-surface-2")}>
       <header className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <SystemChip system={system} />
@@ -80,9 +80,9 @@ function PresetCard({ preset, active, running, disabled, onRun }: {
   const [reset, setReset] = useState(true);
   const lines = session.logs[preset.id] ?? [];
   return (
-    <article className={cn("rounded-lg border bg-surface p-3", active ? "border-primary" : "border-border")}>
+    <article className={cn("rounded-xl p-3", active ? "bg-surface-2 ring-1 ring-primary" : "bg-surface-2")}>
       <div className="flex items-start gap-2">
-        <span className="rounded-sm border border-border-strong bg-surface-2 px-1.5 font-mono text-mono font-medium">{preset.code}</span>
+        <span className="rounded-sm bg-active px-1.5 font-mono text-mono font-medium">{preset.code}</span>
         <div className="min-w-0 flex-1">
           <h3 className="text-ui font-semibold">{preset.title}</h3>
           <p className="text-meta text-text-2">{preset.description}</p>
@@ -185,7 +185,7 @@ export function AttackLab() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <form className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface p-3"
+          <form className="flex flex-wrap items-end gap-2 rounded-xl bg-surface-2 p-3"
             onSubmit={(e) => { e.preventDefault(); compare.mutate({ userId: session.userId, query: session.query, k: session.k }); }}>
             <div className="flex flex-col gap-1">
               <Label>User</Label>
@@ -205,7 +205,7 @@ export function AttackLab() {
           {presenter ? null : <Scoreboard />}
 
           {presenter && scenario ? (
-            <p className="rounded-lg border border-primary bg-primary-soft p-3 text-section">
+            <p className="rounded-xl bg-primary-soft p-3 text-section">
               <span className="mr-2 font-mono font-semibold">{scenario.code}</span>{scenario.caption}
             </p>
           ) : null}

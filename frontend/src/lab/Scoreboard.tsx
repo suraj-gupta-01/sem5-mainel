@@ -72,7 +72,7 @@ export function Scoreboard() {
   const { session, resetScoreboard } = useLabSession();
   const runs = session.tally.P.runs;
   return (
-    <section aria-label="Session scoreboard" className="rounded-lg border border-border bg-surface p-4">
+    <section aria-label="Session scoreboard" className="rounded-xl bg-surface-2 p-4">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-section font-semibold">
           Session scoreboard <span className="text-meta font-normal text-text-2">· {runs} comparison{runs === 1 ? "" : "s"}, same queries and faults for every system</span>
@@ -85,7 +85,7 @@ export function Scoreboard() {
           const bad = t.leaked > 0;
           return (
             <div key={s} data-testid={`score-${s}`}
-              className={cn("rounded-lg border p-3", bad ? "border-danger bg-danger-soft" : "border-border bg-surface-2")}>
+              className={cn("rounded-lg p-3", bad ? "bg-danger-soft" : "bg-surface")}>
               <div className="flex items-center gap-2"><SystemChip system={s} /></div>
               <div className="mt-2 flex items-baseline gap-4">
                 <div>
