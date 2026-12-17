@@ -20,6 +20,10 @@ export default {
       primary: v("primary"),
       "primary-hover": v("primary-hover"),
       "primary-soft": v("primary-soft"),
+      accent: v("accent"),
+      "accent-soft": v("accent-soft"),
+      active: v("active"),
+      rule: v("rule"),
       focus: v("focus"),
       ok: v("ok"),
       "ok-soft": v("ok-soft"),
@@ -37,22 +41,22 @@ export default {
     // §2.5: the only allowed sizes. rem-based against a 14px root so Presenter Mode (17px root) scales them.
     fontSize: {
       meta: ["0.857rem", { lineHeight: "1.143rem" }],      // 12 / 16
-      mono: ["0.893rem", { lineHeight: "1.286rem" }],      // 12.5 / 18
+      mono: ["0.929rem", { lineHeight: "1.286rem" }],      // 13 / 18
       ui: ["1rem", { lineHeight: "1.429rem" }],            // 14 / 20
       section: ["1.143rem", { lineHeight: "1.714rem" }],   // 16 / 24
-      page: ["1.429rem", { lineHeight: "2rem" }],          // 20 / 28
+      page: ["1.571rem", { lineHeight: "2rem" }],          // 22 / 28
       big: ["2rem", { lineHeight: "2.286rem" }],           // 28 / 32
     },
     fontFamily: {
-      sans: ["Inter", "system-ui", "sans-serif"],
-      mono: ["'JetBrains Mono'", "ui-monospace", "monospace"],
+      sans: ["'IBM Plex Sans'", "system-ui", "sans-serif"],
+      mono: ["'IBM Plex Mono'", "ui-monospace", "monospace"],
     },
     // §2.6: 4px base scale (n → n·4px), plus half steps for icon sizing.
     spacing: Object.fromEntries([
       ["0", "0"], ["px", "1px"], ["0.5", "2px"], ["1.5", "6px"], ["2.5", "10px"], ["3.5", "14px"],
       ...Array.from({ length: 121 }, (_, n) => [String(n), `${n * 4}px`]),
     ]),
-    borderRadius: { none: "0", sm: "6px", DEFAULT: "6px", lg: "10px", full: "999px" },
+    borderRadius: { none: "0", xs: "4px", sm: "6px", DEFAULT: "6px", lg: "8px", sheet: "16px", full: "999px" },
     boxShadow: { none: "none", overlay: "0 8px 24px rgba(17,24,39,.12)" },
     extend: {
       transitionDuration: { DEFAULT: "150ms" },

@@ -16,7 +16,7 @@
     "noEmit": true,
     "types": ["vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["src/*"], "@results/*": ["../results/*"] }
   },
   "include": ["src", "tests", "vite.config.ts"]
 }

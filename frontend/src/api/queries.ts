@@ -60,7 +60,7 @@ export function useAudit(params: AuditParams) {
 }
 
 export function invalidatePolicyViews(qc: QueryClient): Promise<void> {
-  return Promise.all([keys.documents, keys.quarantine, keys.devState, keys.health].map(
+  return Promise.all([keys.documents, keys.quarantine, keys.devState, keys.health, ["ledger"]].map(
     (queryKey) => qc.invalidateQueries({ queryKey }),
   )).then(() => undefined);
 }

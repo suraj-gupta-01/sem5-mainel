@@ -154,3 +154,11 @@ Full study: `make eval` (config `eval/experiment.toml`) → `results/v1/report.m
 | Human spot-check of 50 answers | Needs a person | Sample from `results/v1/golden_*.json` rows |
 | Corpus scale (1M chunks, 50 tenants) | Out of lab scope | Qdrant server + Postgres registry (Phase 3 not-done) |
 | Stub answer accuracy 0.59 on golden v2 | The extractive stub misses the 17 new procedure questions; not a retrieval problem (recall@5 0.99) | Measure with Groq |
+
+## Console (frontend)
+
+- Phone layout folds the frame and the candidate table, but the Policies, Attack lab, Audit and System
+  screens were only reskinned through the shared tokens, not recomposed for narrow screens.
+- The hosted-model (Groq) evaluation did not complete: the free tier allows 100 requests a day for
+  `openai/gpt-oss-120b` and a golden run needs about 2 x 154 calls (answer and judge). The Evaluation
+  screen therefore shows stub-model generation figures only.

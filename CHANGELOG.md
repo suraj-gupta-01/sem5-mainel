@@ -2,7 +2,32 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com); commits follow Conventional Commits.
 
-## [Unreleased] — Phase 4: evaluation and continuous improvement (L8)
+## [Unreleased] — Console: the whole workflow on screen
+
+### Added
+- Ask and trace (`frontend/src/pages/Ask.tsx`): `/v1/ask` answers with numbered citations that open the
+  source text (fetched after a fresh registry check), beside "Path of this answer": the candidate funnel
+  from the untrusted index through the registry record, signed hint, access list and content binding
+  gates to the model and the citations, with every withheld candidate named by reason. "Try to break it"
+  relabels another tenant's copy of the cited document in the index, or takes the registry down, then
+  asks again, so the deny, the quarantine and the fail-closed path can be seen live.
+- Evaluation (`frontend/src/pages/Evaluation.tsx`): the committed `results/v1` study read at build time;
+  every total is summed from the rows and asserted against `summary.json`.
+- Integrity: ledger check for one document (chain, signatures, agreement, signed history) and a
+  ledger-wide check, next to the quarantine queue.
+- `/as/<user>?to=<page>` dev-only deep link that signs in as a demo persona.
+- The dev demo backend anchors to the hash-chain ledger by default (`AUTHZ_RAG_LEDGER=none|fabric` overrides).
+
+### Changed
+- Visual system: "framed sheet" (taste-skill app style, seed 1890238406); IBM Plex Sans and Mono
+  bundled locally; colour only on data and status; tenant identity tints without violet.
+- Groq client retries dropped connections and TLS errors as well as 429 and 5xx.
+
+### Fixed
+- Production build rendered a blank page: the hand-written chunk map split React across two chunks
+  that imported each other. Chunks are now split by package path.
+
+## Phase 4: evaluation and continuous improvement (L8)
 
 ### Added
 - Security evaluation (L8.3, `security_eval.py`): fault plans F1-F5 at 1%, 5% and 10% of a seeded

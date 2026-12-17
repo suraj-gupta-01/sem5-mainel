@@ -39,3 +39,4 @@ ledger/fabric/*/dist/
 deploy/secrets/*
 !deploy/secrets/README.md
 results/ci/
+.taste-skill/

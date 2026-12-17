@@ -1,10 +1,10 @@
 import { cn } from "./cn";
 
+/** A flat grey bar at the real size of the value it stands for; no shimmer. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-sm bg-surface-2", className)} />;
+  return <div aria-hidden className={cn("rounded-xs bg-surface-2", className)} />;
 }
 
-/** Skeleton rows matching a table/list layout (DESIGN.md §6). */
 export function SkeletonRows({ rows = 5, className }: { rows?: number; className?: string }) {
   return (
     <div role="status" aria-label="Loading" className={cn("flex flex-col gap-2", className)}>

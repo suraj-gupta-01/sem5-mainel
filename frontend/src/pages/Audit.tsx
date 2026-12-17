@@ -55,7 +55,7 @@ function DecisionsTable({ rows, onRequest }: { rows: AuditDecision[]; onRequest:
                 <span role="cell"><ReasonBadge code={d.reason} /></span>
                 <span role="cell" className="font-mono text-mono tabular">{d.epoch ?? "—"}</span>
                 <span role="cell" className="flex min-w-0 items-center gap-2">
-                  <button type="button" className="truncate font-mono text-mono text-primary hover:underline" onClick={() => onRequest(d.request_id)} title="Filter to this request">
+                  <button type="button" className="truncate font-mono text-mono text-accent hover:underline" onClick={() => onRequest(d.request_id)} title="Filter to this request">
                     {d.request_id.slice(0, 8)}
                   </button>
                   <span className="truncate font-mono text-meta text-text-3">{d.detail}</span>

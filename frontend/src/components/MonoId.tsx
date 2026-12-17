@@ -10,7 +10,7 @@ export function MonoId({ value, copy = false, muted = false, full = false, class
   const [copied, setCopied] = useState(false);
   const shown = full ? value : truncateMiddle(value);
   return (
-    <span className={cn("group inline-flex items-center gap-1 font-mono text-mono font-medium", muted ? "text-text-3" : "text-text", className)}
+    <span className={cn("group inline-flex items-center gap-1 font-mono text-mono", muted ? "text-text-3" : "text-text", className)}
       title={shown !== value ? value : undefined}>
       {shown}
       {copy ? (

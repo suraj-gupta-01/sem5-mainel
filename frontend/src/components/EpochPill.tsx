@@ -16,11 +16,11 @@ export function EpochPill({ epoch }: { epoch: number | null | undefined }) {
     return undefined;
   }, [epoch]);
   return (
-    <Tooltip content="Policy epoch: increases on every grant, revoke or quarantine">
+    <Tooltip content="Policy epoch: rises on every grant, revoke or quarantine; cached decisions from older epochs are dropped">
       <span tabIndex={0} data-testid="epoch-pill"
-        className={cn("inline-flex h-6 items-center rounded-full border border-border px-2 font-mono text-mono text-text-2 transition-colors duration-200",
-          flash ? "bg-info-soft" : "bg-surface")}>
-        epoch #{epoch ?? "—"}
+        className={cn("inline-flex h-6 items-center rounded-xs px-1.5 text-meta text-text-2 transition-colors duration-200",
+          flash ? "bg-info-soft" : "bg-transparent")}>
+        Policy epoch&nbsp;<span className="tabular text-text">{epoch ?? "—"}</span>
       </span>
     </Tooltip>
   );

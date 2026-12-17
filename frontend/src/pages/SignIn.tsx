@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { KeyRound, Users } from "lucide-react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { devToken } from "@/api/endpoints";
 import { useDevMode, useDevUsers } from "@/api/queries";
 import type { DevUser } from "@/api/types";
@@ -78,4 +78,22 @@ export function SignIn() {
       </div>
     </div>
   );
+}
+
+/** Dev-only deep link: /as/<user_id>?to=/evaluation signs in as a demo persona and opens the page.
+ * It needs the dev token endpoint, so it does nothing on a production backend. */
+export function AsPersona() {
+  const { userId = "" } = useParams();
+  const [params] = useSearchParams();
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const started = useRef(false);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const to = params.get("to") ?? "/ask";
+    devToken(userId).then(signIn).then(() => navigate(to.startsWith("/") ? to : "/ask", { replace: true }), setError);
+  }, [userId, params, signIn, navigate]);
+  return <div className="p-6">{error ? <ErrorCallout error={error} /> : <p className="text-ui text-text-2">Signing in as {userId}</p>}</div>;
 }

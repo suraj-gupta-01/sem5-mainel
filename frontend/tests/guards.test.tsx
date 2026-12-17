@@ -25,6 +25,12 @@ function backend({ dev }: { dev: boolean }) {
     http.get(`${API}/dev/users`, () => HttpResponse.json({ users: [] })),
     http.get(`${API}/documents`, () => HttpResponse.json({ documents: [] })),
     http.get(`${API}/quarantine`, () => HttpResponse.json({ open: [] })),
+    http.post(`${API}/v1/ask`, () => HttpResponse.json({
+      request_id: "r1", answer: "I could not find this in your documents.", refused: true, refusal_reason: "model_not_found",
+      citations: [], prompt_version: "answer-v1", model: "stub", index_build_id: null, policy_epoch: 18,
+      timings_ms: { total: 1 }, usage: {}, freshness_warnings: [], reranker: "none", context: [],
+    })),
+    http.get(`${API}/dev/audit`, () => HttpResponse.json({ decisions: [], events: [] })),
   );
 }
 
@@ -43,7 +49,7 @@ describe("route guards", () => {
     backend({ dev: true });
     signInAs(engineer);
     renderApp(<AppRoutes />, { route: "/policies" });
-    expect(await screen.findByRole("heading", { name: "Ask" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ask and trace" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Policies/ })).toBeNull();
   });
 
@@ -54,7 +60,7 @@ describe("route guards", () => {
     expect(await screen.findByRole("heading", { name: "Policies" })).toBeInTheDocument();
     unmount();
     renderApp(<AppRoutes />, { route: "/integrity" });
-    expect(await screen.findByRole("heading", { name: "Ask" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Ask and trace" })).toBeInTheDocument();
   });
 
   it("platform admin opens Integrity", async () => {
@@ -68,7 +74,7 @@ describe("route guards", () => {
     backend({ dev: false });
     signInAs(platform);
     renderApp(<AppRoutes />, { route: "/lab" });
-    expect(await screen.findByRole("heading", { name: "Ask" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Attack Lab/ })).toBeNull();
+    expect(await screen.findByRole("heading", { name: "Ask and trace" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Attack lab/i })).toBeNull();
   });
 });

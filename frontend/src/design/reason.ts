@@ -9,6 +9,7 @@ export interface Tone { fg: string; bg: string }
 export const TONES = {
   ok: { fg: "var(--ok)", bg: "var(--ok-soft)" },
   neutral: { fg: "var(--neutral-deny)", bg: "var(--neutral-soft)" },
+  accent: { fg: "var(--accent)", bg: "var(--accent-soft)" },
   warn: { fg: "var(--warn)", bg: "var(--warn-soft)" },
   info: { fg: "var(--info)", bg: "var(--info-soft)" },
   quarantine: { fg: "var(--quarantine)", bg: "var(--quarantine-soft)" },
@@ -25,6 +26,7 @@ export const REASONS: Record<string, ReasonSpec> = {
   MISMATCH: { code: "MISMATCH", label: "Label mismatch", tone: "warn", icon: GitCompare, meaning: "Index tenant ≠ registry owner (corruption)" },
   MISSING: { code: "MISSING", label: "Missing data", tone: "warn", icon: FileQuestion, meaning: "No registry record or payload fields absent" },
   STALE: { code: "STALE", label: "Stale index", tone: "info", icon: History, meaning: "Index reflects an older policy version" },
+  LEDGER: { code: "LEDGER", label: "Ledger mismatch", tone: "danger", icon: ShieldAlert, meaning: "Registry disagrees with the signed ledger" },
   TAMPER: { code: "TAMPER", label: "Tampered", tone: "danger", icon: ShieldAlert, meaning: "Signature over auth attributes invalid" },
   QUARANTINED: { code: "QUARANTINED", label: "Quarantined", tone: "quarantine", icon: Lock, meaning: "Document isolated pending recovery" },
   RETIRED: { code: "RETIRED", label: "Retired", tone: "neutral", icon: Archive, meaning: "Document retired" },

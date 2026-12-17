@@ -7,7 +7,8 @@ import { AttackLab } from "./pages/AttackLab";
 import { Audit } from "./pages/Audit";
 import { Integrity } from "./pages/Integrity";
 import { Policies } from "./pages/Policies";
-import { SignIn } from "./pages/SignIn";
+import { Evaluation } from "./pages/Evaluation";
+import { AsPersona, SignIn } from "./pages/SignIn";
 import { System } from "./pages/System";
 
 const ADMIN_ROLES = ["admin", "platform_admin"] as const;
@@ -18,8 +19,10 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/signin" element={<SignIn />} />
+      <Route path="/as/:userId" element={<AsPersona />} />
       <Route element={subject ? <AppShell /> : <Navigate to="/signin" replace />}>
         <Route path="/ask" element={<RequireRole><Ask /></RequireRole>} />
+        <Route path="/evaluation" element={<RequireRole><Evaluation /></RequireRole>} />
         <Route path="/lab" element={<RequireRole dev><AttackLab /></RequireRole>} />
         <Route path="/policies" element={<RequireRole roles={ADMIN_ROLES}><Policies /></RequireRole>} />
         <Route path="/integrity" element={<RequireRole roles={PLATFORM_ROLES}><Integrity /></RequireRole>} />

@@ -1,16 +1,16 @@
-import { tenantColor } from "@/design/tenants";
+import { tenantTone } from "@/design/tenants";
 
-export function TenantChip({ tenant }: { tenant: string }) {
-  const c = tenantColor(tenant);
-  const mono = tenant === "PLATFORM" ? "P" : tenant.slice(0, 2);
+/** A tenant as itself: its initials on a pale tint of its own hue. */
+export function TenantChip({ tenant, label = true }: { tenant: string; label?: boolean }) {
+  const t = tenantTone(tenant);
+  const mark = tenant === "PLATFORM" ? "P" : tenant.slice(0, 2);
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className="relative inline-flex size-5 items-center justify-center overflow-hidden rounded-sm font-mono text-meta font-semibold"
-        style={{ color: c }}>
-        <span className="absolute inset-0" style={{ background: c, opacity: 0.15 }} />
-        <span className="relative">{mono}</span>
+      <span aria-hidden className="inline-flex h-5 min-w-5 items-center justify-center rounded-xs px-1 text-meta font-semibold"
+        style={{ color: t.ink, background: t.tint }}>
+        {mark}
       </span>
-      <span className="font-mono text-mono">{tenant}</span>
+      {label ? <span className="text-ui">{tenant === "PLATFORM" ? "Platform" : `Tenant ${tenant}`}</span> : null}
     </span>
   );
 }

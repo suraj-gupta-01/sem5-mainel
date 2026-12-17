@@ -1,6 +1,6 @@
 import { request, requestRaw, toApiError } from "./client";
 import type {
-  AclChange, AuditParams, AuditResponse, CompareRequest, CompareResponse, ConfigPatch, DevState, DevUser,
+  AclChange, AskRequest, AskResponse, AuditParams, LedgerReconcileReport, LedgerVerify, SourceResponse, AuditResponse, CompareRequest, CompareResponse, ConfigPatch, DevState, DevUser,
   DevUsersResponse, DocumentRow, DocumentsResponse, EpochResponse, FaultRequest, FaultResponse, Health,
   IngestOutcome, IngestRequest, IngestResult, QuarantineResponse, QuarantineRow, QueryRequest, QueryResponse,
   ReassignRequest, ReconcileReport, RecoverResponse, Subject, TokenResponse,
@@ -96,4 +96,21 @@ export function devAudit(params: AuditParams): Promise<AuditResponse> {
 // 20
 export async function devReset(): Promise<void> {
   await request<{ ok: true }>("POST", "/dev/reset", { auth: false });
+}
+
+// 21: answer with citations, or a refusal (PRD L1.1)
+export function ask(body: AskRequest): Promise<AskResponse> {
+  return request<AskResponse>("POST", "/v1/ask", { body });
+}
+// 22: one cited chunk with its neighbours, after a registry check (L5.3)
+export function source(chunkId: string): Promise<SourceResponse> {
+  return request<SourceResponse>("GET", `/v1/sources/${encodeURIComponent(chunkId)}`);
+}
+// 23: ledger history and agreement for one document (PRD section 7)
+export function ledgerVerify(docId: string): Promise<LedgerVerify> {
+  return request<LedgerVerify>("GET", `/v1/ledger/verify/${encodeURIComponent(docId)}`);
+}
+// 24: anchor pending events and compare every document against the ledger
+export function ledgerReconcile(): Promise<LedgerReconcileReport> {
+  return request<LedgerReconcileReport>("POST", "/v1/ledger/reconcile");
 }

@@ -17,7 +17,9 @@ npm install
 npm run dev                   # http://localhost:5173 (CORS default on the backend)
 ```
 
-Sign in as `f2_eng` for the demo; `platform` sees every page. `Shift+P` toggles Presenter Mode.
+Open `http://localhost:5173/as/f2_eng` to start as an engineer of tenant F2 (`/as/platform?to=/integrity` for the platform view).
+`Shift+P` toggles Presenter Mode. Screens: Ask and trace (answer, citations, the candidate funnel and a live attack),
+Integrity (quarantine and ledger), Policies, Evaluation (the committed study), Attack lab, Audit log, System.
 
 ## Scripts
 

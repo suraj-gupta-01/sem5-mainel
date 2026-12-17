@@ -21,7 +21,7 @@ export function ChunkCard({ chunk }: { chunk: QueryChunk }) {
       </header>
       <p ref={ref} className={cn("whitespace-pre-wrap text-ui", !open && "line-clamp-6")}>{chunk.text}</p>
       {clamped || open ? (
-        <button type="button" className="mt-1 text-meta font-medium text-primary hover:underline" onClick={() => setOpen(!open)}>
+        <button type="button" className="mt-1 text-meta font-medium text-accent hover:underline" onClick={() => setOpen(!open)}>
           {open ? "Show less" : "Show more"}
         </button>
       ) : null}

@@ -8,7 +8,7 @@ const EXPECTED: Record<string, [string, string]> = {
   ALLOW: ["Allowed", "ok"], POLICY: ["Not permitted", "neutral"], MISMATCH: ["Label mismatch", "warn"],
   MISSING: ["Missing data", "warn"], STALE: ["Stale index", "info"], TAMPER: ["Tampered", "danger"],
   QUARANTINED: ["Quarantined", "quarantine"], RETIRED: ["Retired", "neutral"], FAIL_CLOSED: ["Failed closed", "danger"],
-  REGISTRY_ERROR_FALLBACK: ["Fail-open fallback", "danger"],
+  REGISTRY_ERROR_FALLBACK: ["Fail-open fallback", "danger"], LEDGER: ["Ledger mismatch", "danger"],
 };
 
 describe("ReasonBadge mapping (DESIGN.md §2.2)", () => {
@@ -21,7 +21,7 @@ describe("ReasonBadge mapping (DESIGN.md §2.2)", () => {
     const badge = screen.getByText(label).closest("[data-reason]");
     expect(badge).toHaveAttribute("data-reason", code);
     expect(badge).toHaveAttribute("data-tone", tone);
-    expect(badge).toHaveTextContent("×2");
+    expect(badge).toHaveTextContent(`${label}2`);
   });
 
   it("unknown code renders neutral with the raw code", () => {

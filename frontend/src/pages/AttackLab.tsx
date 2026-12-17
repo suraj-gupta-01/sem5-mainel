@@ -52,7 +52,7 @@ function SystemColumn({ system, result }: { system: SystemName; result: SystemRe
             <div className="flex items-center justify-between text-meta text-text-2">
               <span>Total <span className="font-mono tabular text-text">{formatMs(result.timings_ms.total)}</span></span>
               {result.request_id ? (
-                <Link className="font-medium text-primary hover:underline" to={`/audit?request_id=${encodeURIComponent(result.request_id)}`}>View audit</Link>
+                <Link className="font-medium text-accent hover:underline" to={`/audit?request_id=${encodeURIComponent(result.request_id)}`}>View audit</Link>
               ) : null}
             </div>
           </footer>

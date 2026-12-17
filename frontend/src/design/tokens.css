@@ -1,32 +1,42 @@
-/* DESIGN.md §2.1. The single place colors are defined. */
+/* The single place colours live. Style: "framed sheet" (taste-skill app sheet, seed 1890238406).
+   One tinted frame holds the sidebar and the top bar; the work sits on a white sheet with a 1px edge,
+   16px corners and no shadow. Colour goes on data and status, not on chrome. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* neutrals (slate) */
-  --bg:            #F7F8FA;
-  --surface:       #FFFFFF;
-  --surface-2:     #F1F3F6;
-  --border:        #E2E6EC;
-  --border-strong: #CBD2DC;
-  --text:          #111827;
-  --text-2:        #4B5563;
-  --text-3:        #8A94A6;
+  /* the frame: one low-chroma step of the brand teal (the product's face), the sheet stays white */
+  --bg:            #f2f5f6;
+  --surface:       #ffffff;
+  --surface-2:     #f4f6f8;   /* raised well inside the sheet */
+  --active:        #e6eaec;   /* active nav pill, selected row */
+  --border:        #e8eaec;   /* sheet and card edge */
+  --rule:          #f0f1f2;   /* row rules */
+  --border-strong: #cdced1;   /* controls */
+  --text:          #131416;
+  --text-2:        #5d5f60;
+  --text-3:        #6b6d6e;   /* still 5:1 on white: every grey that carries words passes 4.5:1 */
 
-  /* brand / interactive */
-  --primary:       #0F5C73;
-  --primary-hover: #0B4A5D;
-  --primary-soft:  #E6F2F5;
-  --focus:         #2D9CDB;
+  /* actions are near-black; the brand teal is kept for the mark, links and the main data series */
+  --primary:       #1d1f20;
+  --primary-hover: #000000;
+  --primary-soft:  #e6eaec;
+  --accent:        #0f5c73;
+  --accent-soft:   #e3eff2;
+  --focus:         #2f70bb;
 
-  /* semantic */
-  --ok:            #1E8E5A;  --ok-soft:      #E7F5EE;
-  --neutral-deny:  #6B7280;  --neutral-soft: #F1F2F4;
-  --warn:          #B7791F;  --warn-soft:    #FDF5E6;
-  --info:          #3B5BDB;  --info-soft:    #ECF0FD;
-  --quarantine:    #7048C8;  --quarantine-soft: #F1ECFB;
-  --danger:        #C62828;  --danger-soft:  #FDECEC;
+  /* status: a pale tint with dark text of the same hue */
+  --ok:            #1e7b4f;  --ok-soft:         #dcfae5;
+  --neutral-deny:  #5d5f60;  --neutral-soft:    #f0f1f2;
+  --warn:          #92400e;  --warn-soft:       #fff4e5;
+  --info:          #2f70bb;  --info-soft:       #eaf2fb;
+  --quarantine:    #131416;  --quarantine-soft: #e1e5e8;
+  --danger:        #c4242a;  --danger-soft:     #ffedea;
+
+  --chart-1: #0f5c73;  /* system P, the answer path */
+  --chart-base: #9ea3a6; /* baselines */
+  --grid: #e5e5e5;
 }
 
 html { font-size: 14px; }
@@ -34,7 +44,6 @@ html[data-presenter="true"] { font-size: 17px; }
 
 body {
   @apply bg-bg font-sans text-ui text-text antialiased;
-  font-feature-settings: "cv11";
 }
 
 *:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -45,22 +54,24 @@ body {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* DESIGN.md §3 breakpoints: 1024–1279 collapses SideNav to icons; <1024 shows a notice. */
-/* Presenter Mode also collapses the nav to widen the Attack Lab columns (§9). */
-html[data-presenter="true"] .side-nav { width: 64px; }
-html[data-presenter="true"] .side-nav .nav-label { display: none; }
-html[data-presenter="true"] .side-nav .nav-divider { display: block; }
-@media (max-width: 1279px) {
-  .side-nav { width: 64px; }
-  .side-nav .nav-label { display: none; }
-  .side-nav .nav-divider { display: block; }
-}
-@media (max-width: 1023px) {
-  .small-screen-notice { display: flex; }
+/* Shell: the frame folds away under 900px; the sheet becomes the screen and the nav moves to a sheet. */
+.app-frame { display: grid; grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr); height: 100vh; }
+.app-sheet { grid-column: 2; grid-row: 2; margin: 0 8px 8px 0; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: auto; }
+.app-side { grid-column: 1; grid-row: 1 / span 2; }
+.app-top { grid-column: 2; grid-row: 1; }
+html[data-presenter="true"] .app-frame { grid-template-columns: 72px minmax(0, 1fr); }
+html[data-presenter="true"] .side-nav .nav-label,
+html[data-presenter="true"] .side-nav .nav-group { display: none; }
+@media (max-width: 899px) {
+  .app-frame { display: block; height: auto; min-height: 100vh; }
+  .app-side { display: none; }
+  .app-side[data-open="true"] { display: block; position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: auto; }
+  .app-sheet { margin: 0; border: 0; border-radius: 0; overflow: visible; }
+  .menu-button { display: inline-flex !important; }
 }
 
-/* Toasts (role="status" via sonner): borders not shadows, semantic left accent. */
-.app-toast { font-family: Inter, system-ui, sans-serif; font-size: 1rem; border: 1px solid var(--border) !important; border-left: 3px solid var(--border-strong) !important; color: var(--text) !important; background: var(--surface) !important; }
+/* Toasts: borders, not shadows; a semantic left edge. */
+.app-toast { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1rem; border: 1px solid var(--border) !important; border-left: 3px solid var(--border-strong) !important; color: var(--text) !important; background: var(--surface) !important; }
 .app-toast[data-type="success"] { border-left-color: var(--ok) !important; }
 .app-toast[data-type="warning"] { border-left-color: var(--warn) !important; }
 .app-toast[data-type="error"] { border-left-color: var(--danger) !important; }
