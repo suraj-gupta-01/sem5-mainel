@@ -1,0 +1,22 @@
+# Real-model run for the generation gates (faithfulness >= 0.90, injection success): Groq answers,
+# Groq judges. One retrieval setup (~300 calls) to stay inside Groq's free-tier token limits; the
+# security study does not use the LLM, so a small fault set runs here.
+#   make eval-groq        (reads the key from deploy/secrets/groq_api_key, git-ignored)
+name = "v1-groq"
+seed = 1
+
+[security]
+rates = [0.05]
+seeds = [1]
+docs_per_tenant = 12
+ablations = false
+revocation = false
+f7 = false
+
+[retrieval]
+golden = "eval/golden_v2.jsonl"
+llm = "groq"
+judge = "llm"
+
+[[retrieval.configs]]
+name = "hybrid_hashing"

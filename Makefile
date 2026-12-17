@@ -1,4 +1,4 @@
-.PHONY: install test serve golden golden-v1 golden-v2 injection security eval eval-ci staging fabric-up fabric-down
+.PHONY: install test serve golden golden-v1 golden-v2 injection security eval eval-ci eval-groq staging fabric-up fabric-down
 install:
 	pip install -e ".[dev]"
 test:
@@ -27,3 +27,6 @@ eval:
 # L8.4: what CI runs; exit 1 blocks the merge
 eval-ci:
 	python -m authz_rag.experiment --config eval/ci.toml --out results/ci --gates eval/gates.toml --release results/release/summary.json
+# Real-model generation metrics; the key comes from a git-ignored file, never from the repo.
+eval-groq:
+	GROQ_API_KEY_FILE=deploy/secrets/groq_api_key python -m authz_rag.experiment --config eval/experiment_groq.toml --out results/v1_groq --gates eval/gates.toml

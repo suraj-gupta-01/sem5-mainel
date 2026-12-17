@@ -12,7 +12,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Iterator, Optional, Protocol
 
 from .config import Settings
@@ -44,10 +46,21 @@ class OpenAICompatGenerator:
         return {"model": self.model, "temperature": 0, "stream": stream,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
 
+    retries = 6
+
     def generate(self, system: str, user: str) -> Generation:
         import httpx
-        r = httpx.post(f"{self.base_url}/chat/completions", headers=self._headers,
-                       json=self._body(system, user, False), timeout=self.timeout_s)
+        for attempt in range(self.retries + 1):
+            r = httpx.post(f"{self.base_url}/chat/completions", headers=self._headers,
+                           json=self._body(system, user, False), timeout=self.timeout_s)
+            # Rate limits (429) and transient server errors: back off, honouring Retry-After.
+            if r.status_code not in (429, 500, 502, 503, 504) or attempt == self.retries:
+                break
+            try:
+                wait = float(r.headers.get("retry-after", ""))
+            except ValueError:
+                wait = 2.0 ** attempt
+            time.sleep(min(wait, 60.0))
         r.raise_for_status()
         d = r.json()
         u = d.get("usage") or {}
@@ -119,8 +132,10 @@ def get_generator(s: Settings) -> Generator:
         return StubGenerator()
     if s.llm_provider == "groq":
         key = os.environ.get("GROQ_API_KEY")
+        if not key and os.environ.get("GROQ_API_KEY_FILE"):       # secret file, e.g. a Docker secret
+            key = Path(os.environ["GROQ_API_KEY_FILE"]).read_text(encoding="utf-8").strip()
         if not key:
-            raise ValueError("llm_provider='groq' needs the GROQ_API_KEY environment variable")
+            raise ValueError("llm_provider='groq' needs GROQ_API_KEY or GROQ_API_KEY_FILE")
         return OpenAICompatGenerator(s.llm_base_url or "https://api.groq.com/openai/v1",
                                      s.llm_model or "llama-3.3-70b-versatile", key, s.llm_timeout_s)
     if s.llm_provider == "ollama":

@@ -169,3 +169,28 @@ def test_feedback_review_queue_feeds_golden_set():
                      "expected_doc": "F1-SOP-014", "expected_section": "§4", "reference": "333 Nm",
                      "source": "feedback"}]
     assert c.get("/v1/feedback/queue", headers=tok("f1_admin")).json()["items"] == []
+
+
+# ----------------------------------------------------------------------------- real-model plumbing
+def test_groq_client_backs_off_on_rate_limit_and_reads_key_file(tmp_path, monkeypatch):
+    import httpx
+
+    from authz_rag import llm
+    calls, sleeps = [], []
+
+    def fake_post(url, headers, json, timeout):
+        calls.append(headers["Authorization"])
+        if len(calls) < 3:
+            return httpx.Response(429, headers={"retry-after": "0.5"}, request=httpx.Request("POST", url))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}], "usage": {}},
+                              request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(llm.time, "sleep", sleeps.append)
+    keyfile = tmp_path / "groq_api_key"
+    keyfile.write_text("test-key-123\n")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY_FILE", str(keyfile))
+    g = llm.get_generator(Settings(llm_provider="groq"))
+    assert g.generate("s", "u").text == "ok"
+    assert sleeps == [0.5, 0.5] and calls == ["Bearer test-key-123"] * 3
