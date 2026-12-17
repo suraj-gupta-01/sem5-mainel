@@ -51,8 +51,14 @@ class OpenAICompatGenerator:
     def generate(self, system: str, user: str) -> Generation:
         import httpx
         for attempt in range(self.retries + 1):
-            r = httpx.post(f"{self.base_url}/chat/completions", headers=self._headers,
-                           json=self._body(system, user, False), timeout=self.timeout_s)
+            try:
+                r = httpx.post(f"{self.base_url}/chat/completions", headers=self._headers,
+                               json=self._body(system, user, False), timeout=self.timeout_s)
+            except httpx.TransportError:                 # dropped connection, TLS EOF, timeout
+                if attempt == self.retries:
+                    raise
+                time.sleep(min(2.0 ** attempt, 60.0))
+                continue
             # Rate limits (429) and transient server errors: back off, honouring Retry-After.
             if r.status_code not in (429, 500, 502, 503, 504) or attempt == self.retries:
                 break
