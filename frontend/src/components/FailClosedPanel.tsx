@@ -4,7 +4,7 @@ import { Button } from "./ui/button";
 export function FailClosedPanel({ onRetry, code = "AUTHZ_UNAVAILABLE" }: { onRetry?: () => void; code?: string }) {
   return (
     <div role="alert" data-testid="fail-closed"
-      className="flex w-full items-start gap-4 rounded-lg border p-4"
+      className="flex w-full items-start gap-4 rounded-xl p-4"
       style={{ background: "var(--danger-soft)", borderColor: "var(--danger)" }}>
       <ShieldAlert aria-hidden className="mt-0.5 size-5 text-danger" />
       <div className="flex-1">

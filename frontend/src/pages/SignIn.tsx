@@ -1,9 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { KeyRound, Users } from "lucide-react";
+import { ArrowLeft, KeyRound, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { devToken } from "@/api/endpoints";
-import { useDevMode, useDevUsers } from "@/api/queries";
+import { API_URL } from "@/api/client";
+import { useDevMode, useDevState, useDevUsers } from "@/api/queries";
 import type { DevUser } from "@/api/types";
 import { useAuth } from "@/auth/useAuth";
 import { EmptyState } from "@/components/EmptyState";
@@ -53,9 +54,9 @@ function PersonaGrid() {
           <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
             {list.map((u) => (
               <button key={u.user_id} type="button" disabled={m.isPending} onClick={() => m.mutate(u)}
-                className="flex flex-col items-start gap-1 rounded-lg border border-l-2 border-border bg-surface p-4 text-left transition-colors duration-150 hover:border-primary hover:bg-primary-soft disabled:opacity-60">
+                className="pressable flex flex-col items-start gap-1 rounded-xl bg-surface p-4 text-left hover:bg-text hover:text-surface disabled:opacity-60 [&:hover_.persona-meta]:text-cream-2">
                 <span className="font-mono text-mono font-medium">{u.user_id}</span>
-                <span className="text-meta text-text-2">{u.role}{u.department ? ` · ${u.department}` : ""}</span>
+                <span className="persona-meta text-meta text-text-2">{u.role}{u.department ? ` · ${u.department}` : ""}</span>
               </button>
             ))}
           </div>
@@ -65,16 +66,39 @@ function PersonaGrid() {
   );
 }
 
+/** The backend never answered: say so, say how to start it, and keep checking (useDevState polls every 5s). */
+function Unreachable({ onRetry, busy }: { onRetry: () => void; busy: boolean }) {
+  return (
+    <div role="alert" className="rounded-xl bg-surface p-6">
+      <div className="flex items-center gap-2 text-ui font-medium text-danger">
+        <span aria-hidden className="size-2 rounded-full bg-danger" />Backend unreachable
+      </div>
+      <p className="mt-2 max-w-[60ch] text-ui text-text-2">
+        The console could not reach <span className="font-mono text-mono text-text">{API_URL}</span>. Start the demo backend
+        from the repository root, and this page picks it up within a few seconds.
+      </p>
+      <pre className="mt-4 overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-mono text-text">uvicorn authz_rag.api:dev_app --factory --app-dir src --port 8000</pre>
+      <Button className="mt-4" size="sm" disabled={busy} onClick={onRetry}>Try again</Button>
+    </div>
+  );
+}
+
 export function SignIn() {
   const dev = useDevMode();
+  const state = useDevState();
+  const down = dev === "unknown" && state.error !== null;
   return (
     <div className="min-h-screen bg-bg">
-      <div className="mx-auto max-w-[960px] p-6 pt-12">
-        <h1 className="text-page font-semibold">AuthZ Integrity Console</h1>
-        <p className="mb-6 mt-1 text-ui text-text-2">
+      <div className="mx-auto max-w-[960px] px-6 pb-16 pt-8">
+        <Link to="/" className="mb-16 inline-flex items-center gap-2 text-meta text-text-2 hover:text-text">
+          <ArrowLeft aria-hidden className="size-4" />Overview
+        </Link>
+        <h1 className="display text-[3.2rem] leading-[1.02]">Who is <em className="italic">asking</em>?</h1>
+        <p className="mb-10 mt-3 max-w-[56ch] text-section text-text-2">
           {dev === "off" ? "Paste a bearer token to sign in." : "Choose a persona. Every query runs with that user's identity."}
         </p>
-        {dev === "unknown" ? <SkeletonRows rows={6} /> : dev === "on" ? <PersonaGrid /> : <PasteToken />}
+        {down ? <Unreachable busy={state.isFetching} onRetry={() => void state.refetch()} />
+          : dev === "unknown" ? <SkeletonRows rows={6} /> : dev === "on" ? <PersonaGrid /> : <PasteToken />}
       </div>
     </div>
   );

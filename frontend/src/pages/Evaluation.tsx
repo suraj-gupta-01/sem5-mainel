@@ -34,11 +34,11 @@ export function Evaluation() {
 
 function Headline() {
   return (
-    <section aria-label="Headline results" className="grid rounded-lg border border-border min-[900px]:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <section aria-label="Headline results" className="grid rounded-xl bg-surface-2 min-[900px]:grid-cols-[1.4fr_1fr_1fr_1fr]">
       <div className="p-5">
         <div className="text-meta text-text-2">Leaks through the gateway</div>
         <div className="mt-1 text-[2.286rem] leading-10 tabular text-text">0 <span className="text-section text-text-2">of {n(gateway.n)} queries</span></div>
-        <div className="mt-1 text-meta text-text-2">Clean run and faults F1–F5 · 95% upper bound {pct(gatewayBound, 3)}</div>
+        <div className="mt-1 text-meta text-text-2">Clean run and faults F1 to F5 · 95% upper bound {pct(gatewayBound, 3)}</div>
       </div>
       <Kpi label={`Worst baseline, ${worstBaseline.system}`} value={n(worstBaseline.leaks)} unit="leaking queries"
         note={`${pct(worstBaseline.leaks / worstBaseline.n)} of the same ${n(worstBaseline.n)}`} bad />
@@ -64,7 +64,7 @@ function Kpi({ label, value, unit, note, bad = false }: { label: string; value: 
 
 function Block({ id, title, aside, children }: { id: string; title: string; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={id} className="rounded-lg border border-border p-5">
+    <section aria-labelledby={id} className="rounded-xl bg-surface-2 p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id={id} className="text-section font-semibold">{title}</h2>
         {aside}
@@ -152,7 +152,7 @@ function Ablations() {
                   <TD key={f} className="text-right tabular">
                     {r ? (r.leaks === 0 ? <span className="text-text-2">0</span> : (
                       <span className="text-danger">{n(r.leaks)} <span className="text-meta">({pct(r.bound.rate)})</span></span>
-                    )) : <span className="text-text-3">—</span>}
+                    )) : <span className="text-text-3">n/a</span>}
                   </TD>
                 );
               })}

@@ -50,6 +50,12 @@ export function totals(system: string): { leaks: number; n: number } {
     .reduce((a, r) => ({ leaks: a.leaks + r.leaks, n: a.n + r.n }), { leaks: 0, n: 0 });
 }
 
+/** One fault family for one system, summed over every injection rate and seed. */
+export function faultTotal(fault: string, system: string): { leaks: number; n: number } {
+  return security.leaks.filter((r) => r.fault === fault && r.system === system)
+    .reduce((a, r) => ({ leaks: a.leaks + r.leaks, n: a.n + r.n }), { leaks: 0, n: 0 });
+}
+
 export function cell(fault: string, p: number): LeakRow[] {
   return SYSTEMS.map((s) => security.leaks.find((r) => r.fault === fault && r.p === p && r.system === s))
     .filter((r): r is LeakRow => r !== undefined);

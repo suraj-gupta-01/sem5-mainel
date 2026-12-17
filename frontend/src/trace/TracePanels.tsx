@@ -26,7 +26,7 @@ export function AnswerBlock({ r }: { r: AskResponse }) {
   const ids = r.citations.map((c) => c.chunk_id);
   const [open, setOpen] = useState<string | null>(ids[0] ?? null);
   return (
-    <section aria-labelledby="answer-h" className="rounded-lg border border-border p-5">
+    <section aria-labelledby="answer-h" className="rounded-xl bg-surface-2 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="answer-h" className="text-section font-semibold">Answer</h2>
         <span className="text-meta text-text-2">{r.model} · prompt {r.prompt_version}</span>
@@ -140,11 +140,11 @@ export function Candidates({ decisions, r }: { decisions: AuditDecision[]; r: As
         {rows.map((d) => (
           <TR key={d.chunk_id}>
             <TD className="whitespace-nowrap"><MonoId value={d.chunk_id} /></TD>
-            <TD className="max-[767px]:hidden"><MonoId value={d.doc_id ?? "—"} muted /></TD>
+            <TD className="max-[767px]:hidden"><MonoId value={d.doc_id ?? "n/a"} muted /></TD>
             <TD><ReasonBadge code={d.reason} /></TD>
             <TD className="text-ui">{fate(d, r)}</TD>
-            <TD className="max-w-[280px] truncate text-meta text-text-2 max-[899px]:hidden" title={d.detail}>{d.detail || "—"}</TD>
-            <TD className="text-right tabular text-text-2 max-[767px]:hidden">{d.epoch ?? "—"}</TD>
+            <TD className="max-w-[280px] truncate text-meta text-text-2 max-[899px]:hidden" title={d.detail}>{d.detail || "n/a"}</TD>
+            <TD className="text-right tabular text-text-2 max-[767px]:hidden">{d.epoch ?? "n/a"}</TD>
           </TR>
         ))}
       </TBody>

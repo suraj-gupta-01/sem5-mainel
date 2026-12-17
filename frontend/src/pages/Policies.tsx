@@ -29,7 +29,7 @@ function epochToast(epoch: number) {
 
 export function AclChip({ entry }: { entry: AclEntry }) {
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-sm border border-border bg-surface-2 px-1.5 font-mono text-mono">
+    <span className="inline-flex h-6 items-center gap-1 rounded-sm bg-active px-1.5 font-mono text-mono">
       <span className="text-text-3">{entry.principal_type}</span>{entry.principal_id}
     </span>
   );
@@ -80,7 +80,7 @@ function AclDrawer({ doc, onClose }: { doc: DocumentRow; onClose: () => void }) 
       {doc.acl.length === 0 ? <p className="text-meta text-text-3">Empty ACL: nobody is permitted.</p> : (
         <ul className="flex flex-col gap-1">
           {doc.acl.map((e) => (
-            <li key={`${e.principal_type}:${e.principal_id}`} className="flex items-center justify-between rounded-sm border border-border px-2 py-1">
+            <li key={`${e.principal_type}:${e.principal_id}`} className="flex items-center justify-between rounded-sm bg-surface-2 px-2 py-1">
               <AclChip entry={e} />
               <Button size="icon" variant="ghost" aria-label={`Revoke ${e.principal_type} ${e.principal_id}`} onClick={() => setToRemove(e)}>
                 <Trash2 aria-hidden />

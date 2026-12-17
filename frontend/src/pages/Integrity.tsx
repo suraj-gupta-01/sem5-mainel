@@ -69,12 +69,12 @@ export function Integrity() {
           <Button variant="primary" disabled={ledgerM.isPending} onClick={() => ledgerM.mutate()}>Check against the ledger</Button>
         </>} />
 
-      <section aria-label="Integrity status" className="mb-6 grid rounded-lg border border-border min-[900px]:grid-cols-4">
-        <Stat label="Quarantined now" value={q.data === undefined ? "—" : String(open)} bad={open > 0} />
-        <Stat label="Waiting to be reindexed" value={devState.data ? String(devState.data.counts.reindex_queue) : "—"} />
-        <Stat label="Index check" value={indexViolations === null ? "—" : `${indexViolations} violation${indexViolations === 1 ? "" : "s"}`}
+      <section aria-label="Integrity status" className="mb-6 grid rounded-xl bg-surface-2 min-[900px]:grid-cols-4">
+        <Stat label="Quarantined now" value={q.data === undefined ? "n/a" : String(open)} bad={open > 0} />
+        <Stat label="Waiting to be reindexed" value={devState.data ? String(devState.data.counts.reindex_queue) : "n/a"} />
+        <Stat label="Index check" value={indexViolations === null ? "n/a" : `${indexViolations} violation${indexViolations === 1 ? "" : "s"}`}
           note={index ? <>{index.report.scanned} chunks · <When at={index.at} /></> : "Not run this session"} bad={(indexViolations ?? 0) > 0} />
-        <Stat label="Ledger check" value={ledger ? (ledger.report.ledger_unavailable ? "Unavailable" : `${ledger.report.mismatched.length} mismatched`) : "—"}
+        <Stat label="Ledger check" value={ledger ? (ledger.report.ledger_unavailable ? "Unavailable" : `${ledger.report.mismatched.length} mismatched`) : "n/a"}
           note={ledger ? <>{ledger.report.scanned} documents · <When at={ledger.at} /></> : "Not run this session"}
           bad={!!ledger && (ledger.report.mismatched.length > 0 || ledger.report.ledger_unavailable)} />
       </section>
@@ -148,7 +148,7 @@ function LedgerPanel({ suggested }: { suggested?: string }) {
   const docId = picked ?? suggested ?? docs.data?.[0]?.doc_id ?? null;
   const v = useQuery({ queryKey: ["ledger", docId], queryFn: () => ledgerVerify(docId ?? ""), enabled: !!docId, retry: false });
   return (
-    <section aria-labelledby="l-h" className="rounded-lg border border-border p-5">
+    <section aria-labelledby="l-h" className="rounded-xl bg-surface-2 p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="l-h" className="text-section font-semibold">Ledger for one document</h2>
         {docs.data && docId ? (

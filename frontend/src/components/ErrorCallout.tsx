@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 export function ErrorCallout({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const t = errorText(error);
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-lg border p-4"
+    <div role="alert" className="flex items-start gap-3 rounded-xl p-4"
       style={{ background: "var(--warn-soft)", borderColor: "var(--warn)" }}>
       <CircleAlert aria-hidden className="mt-0.5 size-4 text-warn" />
       <div className="flex-1">

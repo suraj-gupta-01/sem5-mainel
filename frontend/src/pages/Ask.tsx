@@ -171,10 +171,10 @@ function Trace({ run, dev, victim, ownTenant, onForge, onRegistryDown, busy }: {
               </section>
             ) : null}
         </div>
-        <section aria-labelledby="path-h" className="rounded-lg border border-border p-5">
+        <section aria-labelledby="path-h" className="rounded-xl bg-surface-2 p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 id="path-h" className="text-section font-semibold">Path of this answer</h2>
-            <span className="text-meta text-text-2">Decided at policy epoch <span className="tabular text-text">{r.policy_epoch ?? "—"}</span></span>
+            <span className="text-meta text-text-2">Decided at policy epoch <span className="tabular text-text">{r.policy_epoch ?? "n/a"}</span></span>
           </div>
           {decisions ? <Funnel stages={funnel(decisions, r)} timings={r.timings_ms} /> : (
             <p className="mt-3 text-ui text-text-2">{r.context.length} chunks reached the model and {r.citations.length} were cited. The per-candidate trace needs the demo backend's audit endpoint.</p>
@@ -197,7 +197,7 @@ function Trace({ run, dev, victim, ownTenant, onForge, onRegistryDown, busy }: {
 function Loading({ idle = false, onAsk }: { idle?: boolean; onAsk?: () => void }) {
   if (idle) {
     return (
-      <div className="rounded-lg border border-dashed border-border-strong px-4 py-3 text-ui">
+      <div className="rounded-xl bg-surface-2 px-4 py-3 text-ui">
         Ask a question to see its answer and the path every candidate took through the gateway.{" "}
         <button type="button" className="text-accent hover:underline" onClick={onAsk}>Ask the first sample</button>
       </div>

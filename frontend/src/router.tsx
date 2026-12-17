@@ -8,6 +8,7 @@ import { Audit } from "./pages/Audit";
 import { Integrity } from "./pages/Integrity";
 import { Policies } from "./pages/Policies";
 import { Evaluation } from "./pages/Evaluation";
+import { Landing } from "./pages/Landing";
 import { AsPersona, SignIn } from "./pages/SignIn";
 import { System } from "./pages/System";
 
@@ -18,6 +19,7 @@ export function AppRoutes() {
   const { subject } = useAuth();
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route path="/signin" element={<SignIn />} />
       <Route path="/as/:userId" element={<AsPersona />} />
       <Route element={subject ? <AppShell /> : <Navigate to="/signin" replace />}>
@@ -29,7 +31,7 @@ export function AppRoutes() {
         <Route path="/audit" element={<RequireRole dev><Audit /></RequireRole>} />
         <Route path="/system" element={<RequireRole dev><System /></RequireRole>} />
       </Route>
-      <Route path="*" element={<Navigate to={subject ? "/ask" : "/signin"} replace />} />
+      <Route path="*" element={<Navigate to={subject ? "/ask" : "/"} replace />} />
     </Routes>
   );
 }

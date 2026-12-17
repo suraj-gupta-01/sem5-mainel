@@ -6,7 +6,7 @@ const KNOWN: Record<string, { ink: string; tint: string }> = {
   F3: { ink: "#7c4a0a", tint: "#f6ecdc" },   // amber
   F4: { ink: "#8b2f4b", tint: "#f7e6ec" },   // rose
   F5: { ink: "#4f5b12", tint: "#eef1dc" },   // olive
-  PLATFORM: { ink: "#353736", tint: "#e6eaec" },
+  PLATFORM: { ink: "#16130e", tint: "#e2d9c6" },
 };
 const PALETTE = Object.values(KNOWN);
 

@@ -9,7 +9,7 @@ export function Tooltip({ content, children }: { content: ReactNode; children: R
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content sideOffset={6}
-          className="z-50 max-w-xs rounded-sm border border-border bg-text px-2 py-1 text-meta text-white shadow-overlay">
+          className="z-50 max-w-xs rounded-sm bg-text px-2 py-1 text-meta text-white shadow-overlay">
           {content}
         </TooltipPrimitive.Content>
       </TooltipPrimitive.Portal>

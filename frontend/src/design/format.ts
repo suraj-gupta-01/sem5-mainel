@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /** Copy rules §7: latency `12.4 ms`; relative times with absolute tooltip. */
 export function formatMs(ms: number | undefined): string {
-  return ms === undefined ? "—" : `${ms.toFixed(1)} ms`;
+  return ms === undefined ? "n/a" : `${ms.toFixed(1)} ms`;
 }
 
 export function relativeTime(unixSeconds: number, now: number = Date.now()): string {

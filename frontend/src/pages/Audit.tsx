@@ -33,7 +33,7 @@ function DecisionsTable({ rows, onRequest }: { rows: AuditDecision[]; onRequest:
   const parentRef = useRef<HTMLDivElement>(null);
   const v = useVirtualizer({ count: rows.length, getScrollElement: () => parentRef.current, estimateSize: () => ROW_H, overscan: 12 });
   return (
-    <div role="table" aria-label="Decisions" aria-rowcount={rows.length} className="overflow-hidden rounded-lg border border-border bg-surface">
+    <div role="table" aria-label="Decisions" aria-rowcount={rows.length} className="overflow-hidden rounded-xl bg-surface">
       <div role="row" className={`${COLS} h-9 bg-surface-2 px-3 text-meta font-medium text-text-2`}>
         {["Time", "System", "User", "Chunk ID", "Doc ID", "Decision", "Reason", "Epoch", "Request / detail"].map((h) => (
           <span key={h} role="columnheader">{h}</span>
@@ -50,10 +50,10 @@ function DecisionsTable({ rows, onRequest }: { rows: AuditDecision[]; onRequest:
                 <span role="cell"><SystemChip system={d.system} /></span>
                 <span role="cell" className="truncate font-mono text-mono">{d.user_id}</span>
                 <span role="cell" className="truncate"><MonoId value={d.chunk_id} muted /></span>
-                <span role="cell" className="truncate">{d.doc_id ? <MonoId value={d.doc_id} /> : <span className="text-text-3">—</span>}</span>
+                <span role="cell" className="truncate">{d.doc_id ? <MonoId value={d.doc_id} /> : <span className="text-text-3">n/a</span>}</span>
                 <span role="cell" className="text-meta font-medium" style={{ color: d.decision === "ALLOW" ? "var(--ok)" : "var(--text-2)" }}>{d.decision}</span>
                 <span role="cell"><ReasonBadge code={d.reason} /></span>
-                <span role="cell" className="font-mono text-mono tabular">{d.epoch ?? "—"}</span>
+                <span role="cell" className="font-mono text-mono tabular">{d.epoch ?? "n/a"}</span>
                 <span role="cell" className="flex min-w-0 items-center gap-2">
                   <button type="button" className="truncate font-mono text-mono text-accent hover:underline" onClick={() => onRequest(d.request_id)} title="Filter to this request">
                     {d.request_id.slice(0, 8)}
@@ -125,7 +125,7 @@ export function Audit() {
                   {audit.data.events.map((ev) => (
                     <li key={ev.id} className="grid grid-cols-[90px_200px_1fr] items-start gap-3 border-b border-border px-3 py-2 last:border-b-0">
                       <Time ts={ev.ts} />
-                      <span className="w-fit rounded-sm border border-border bg-surface-2 px-1.5 font-mono text-mono">{ev.kind}</span>
+                      <span className="w-fit rounded-sm bg-active px-1.5 font-mono text-mono">{ev.kind}</span>
                       <JsonViewer value={ev.payload} />
                     </li>
                   ))}
