@@ -1,42 +1,55 @@
-/* The single place colours live. Style: "framed sheet" (taste-skill app sheet, seed 1890238406).
-   One tinted frame holds the sidebar and the top bar; the work sits on a white sheet with a 1px edge,
-   16px corners and no shadow. Colour goes on data and status, not on chrome. */
+/* The single place colours live. Style: ink and cream.
+   A warm paper frame holds the sidebar and the top bar; the work sits on a lighter cream sheet with no
+   outline at all, separated by tone instead of lines. Ink carries actions; colour is kept for status. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  /* the frame: one low-chroma step of the brand teal (the product's face), the sheet stays white */
-  --bg:            #f2f5f6;
-  --surface:       #ffffff;
-  --surface-2:     #f4f6f8;   /* raised well inside the sheet */
-  --active:        #e6eaec;   /* active nav pill, selected row */
-  --border:        #e8eaec;   /* sheet and card edge */
-  --rule:          #f0f1f2;   /* row rules */
-  --border-strong: #cdced1;   /* controls */
-  --text:          #131416;
-  --text-2:        #5d5f60;
-  --text-3:        #6b6d6e;   /* still 5:1 on white: every grey that carries words passes 4.5:1 */
+  /* paper */
+  --bg:            #ece5d6;   /* the frame */
+  --surface:       #f8f4ea;   /* the sheet */
+  --surface-2:     #f0eadc;   /* a well inside the sheet: cards sit on tone, not on a border */
+  --active:        #e2d9c6;   /* active nav pill, selected row */
+  --border:        #e4dccb;   /* used sparingly: tables and inputs only */
+  --rule:          #ebe4d5;   /* row rules */
+  --border-strong: #cbbfa7;   /* controls */
+  --text:          #16130e;
+  --text-2:        #574f43;
+  --text-3:        #675e50;   /* 5.4:1 on the sheet: every tone that carries words passes 4.5:1 */
 
-  /* actions are near-black; the brand teal is kept for the mark, links and the main data series */
-  --primary:       #1d1f20;
+  /* ink */
+  --primary:       #16130e;
   --primary-hover: #000000;
-  --primary-soft:  #e6eaec;
-  --accent:        #0f5c73;
-  --accent-soft:   #e3eff2;
-  --focus:         #2f70bb;
+  --primary-soft:  #e2d9c6;
+  --accent:        #16130e;
+  --accent-soft:   #e7dfcd;
+  --focus:         #16130e;
 
-  /* status: a pale tint with dark text of the same hue */
-  --ok:            #1e7b4f;  --ok-soft:         #dcfae5;
-  --neutral-deny:  #5d5f60;  --neutral-soft:    #f0f1f2;
-  --warn:          #92400e;  --warn-soft:       #fff4e5;
-  --info:          #2f70bb;  --info-soft:       #eaf2fb;
-  --quarantine:    #131416;  --quarantine-soft: #e1e5e8;
-  --danger:        #c4242a;  --danger-soft:     #ffedea;
+  /* status: a pale warm tint with dark text of the same hue. Red is earned. */
+  --ok:            #2f6a3d;  --ok-soft:         #e1e9d3;
+  --neutral-deny:  #574f43;  --neutral-soft:    #ebe4d5;
+  --warn:          #87570f;  --warn-soft:       #f3e5c7;
+  --info:          #34507a;  --info-soft:       #e3e6e8;
+  --quarantine:    #16130e;  --quarantine-soft: #ddd4c1;
+  --danger:        #ad2a1f;  --danger-soft:     #f5dfd5;
 
-  --chart-1: #0f5c73;  /* system P, the answer path */
-  --chart-base: #9ea3a6; /* baselines */
-  --grid: #e5e5e5;
+  --chart-1: #16130e;    /* system P, the answer path */
+  --chart-base: #ada48f; /* baselines */
+  --grid: #e1d9c8;
+
+  /* the landing page: ink ground, cream type */
+  --ink:        #0e0d0b;
+  --ink-2:      #191714;
+  --cream:      #f3ecdd;
+  --cream-2:    #c9c0ae;   /* secondary text on ink, 10:1 */
+  --cream-3:    #948b7b;   /* meta on ink, 5.6:1 */
+  --cream-line: rgba(243, 236, 221, 0.14);
+
+  /* motion (Emil Kowalski's curves) */
+  --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-reveal: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html { font-size: 14px; }
@@ -46,17 +59,24 @@ body {
   @apply bg-bg font-sans text-ui text-text antialiased;
 }
 
+::selection { background: var(--text); color: var(--surface); }
 *:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+a { text-underline-offset: 3px; }
+* { scrollbar-color: var(--border-strong) transparent; scrollbar-width: thin; }
 
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Anything pressable answers the press. */
+.pressable { transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+.pressable:active:not(:disabled) { transform: scale(0.97); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
 /* Shell: the frame folds away under 900px; the sheet becomes the screen and the nav moves to a sheet. */
-.app-frame { display: grid; grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: 48px minmax(0, 1fr); height: 100vh; }
-.app-sheet { grid-column: 2; grid-row: 2; margin: 0 8px 8px 0; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: auto; }
+.app-frame { display: grid; grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: 52px minmax(0, 1fr); height: 100vh; }
+.app-sheet { grid-column: 2; grid-row: 2; margin: 0 10px 10px 0; border-radius: 18px; background: var(--surface); overflow: auto; }
 .app-side { grid-column: 1; grid-row: 1 / span 2; }
 .app-top { grid-column: 2; grid-row: 1; }
 html[data-presenter="true"] .app-frame { grid-template-columns: 72px minmax(0, 1fr); }
@@ -66,14 +86,16 @@ html[data-presenter="true"] .side-nav .nav-group { display: none; }
   .app-frame { display: block; height: auto; min-height: 100vh; }
   .app-side { display: none; }
   .app-side[data-open="true"] { display: block; position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: auto; }
-  .app-sheet { margin: 0; border: 0; border-radius: 0; overflow: visible; }
+  .app-sheet { margin: 0; border-radius: 0; overflow: visible; }
   .menu-button { display: inline-flex !important; }
 }
 
-/* Toasts: borders, not shadows; a semantic left edge. */
-.app-toast { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1rem; border: 1px solid var(--border) !important; border-left: 3px solid var(--border-strong) !important; color: var(--text) !important; background: var(--surface) !important; }
-.app-toast[data-type="success"] { border-left-color: var(--ok) !important; }
-.app-toast[data-type="warning"] { border-left-color: var(--warn) !important; }
-.app-toast[data-type="error"] { border-left-color: var(--danger) !important; }
-.app-toast.toast-info { border-left-color: var(--info) !important; }
-.app-toast.toast-quarantine { border-left-color: var(--quarantine) !important; }
+/* Page titles speak in the serif; everything that is data stays in the sans and the mono. */
+.display { font-family: "Newsreader Variable", "Newsreader", Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
+
+/* Toasts: tone, not outlines; a leading dot carries the meaning. */
+.app-toast { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 1rem; border: 0 !important; color: var(--surface) !important; background: var(--text) !important; }
+.app-toast [data-description] { color: var(--cream-2) !important; }
+.app-toast[data-type="success"] [data-icon] { color: #9cc79f; }
+.app-toast[data-type="warning"] [data-icon] { color: #e3b866; }
+.app-toast[data-type="error"] [data-icon] { color: #f09a8c; }
