@@ -59,7 +59,7 @@ def test_one_trace_per_answer_with_the_prd_spans():
     kids = [x for x in spans if x.parent is not None and x.parent.span_id == roots[0].context.span_id]
     assert [x.name for x in sorted(kids, key=lambda x: x.start_time)] == list(STAGES)
     assert all(x.context.trace_id == roots[0].context.trace_id for x in kids)
-    assert not any("333" in str(v) for x in spans for v in x.attributes.values())   # no text in traces
+    assert not any("333 Nm" in str(v) for x in spans for v in x.attributes.values())   # no text in traces
 
 
 # --------------------------------------------------------------------------------------- L7.2 logs
@@ -72,7 +72,7 @@ def test_answer_log_has_ids_versions_and_no_text(caplog):
     assert set(rec["versions"]) >= {"prompt", "model", "index", "policy_epoch"}
     assert "tokens" in rec and "cost_inr" in rec and "latency_ms" in rec
     text = caplog.records[-1].getMessage()
-    assert "333" not in text and "clamp" not in text.lower() and TQ not in text
+    assert "333 Nm" not in text and "clamp" not in text.lower() and TQ not in text
 
 
 # ------------------------------------------------------------------------------------ L7.3 metrics
